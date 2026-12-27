@@ -25,6 +25,18 @@ const EXEMPLO = [
   { lido: '2x Bla ng F ux', nome: null, qtd: 2 },
 ];
 
+// Gemas prontas que vêm como recompensa (nomes conferidos no poe2db). São vendidas entre jogadores no site
+// oficial, e nenhuma API gratuita traz o preço. A GGG proíbe programas de consultar esse site, então aqui
+// só existe um link, que a pessoa abre: https://www.pathofexile.com/developer/docs
+const GEMAS = new Set([
+  'Animus Exchange', 'Animus Splinters', 'Bitter Dead', 'Concussive Runes', 'Conductive Runes', 'Detonate Living',
+  'Eternal March', 'Explosive Transmutation', 'Fist Of Kalguur', 'Fragments Of The Past', 'Frostflame Nova',
+  'Grim Pillars', 'Healing Runes', 'Hollow Shell', 'Leylines', 'Powered by Verisium', 'Rain of Blades',
+  'Remnants of Kalguur', 'Repulsion', 'Runeforged Blades', 'Runic Extraction', 'Runic Infusion', 'Runic Reprieve',
+  'Scouring Flame', 'Skyfall', 'Triskelion Cascade', 'Verisium Manifestations', 'Voltaic Barrier',
+  'Wardbound Minions',
+]);
+
 const $ = (id) => document.getElementById(id);
 let linhas = [];
 let editando = null;
@@ -93,6 +105,27 @@ function valor(divine, tag = 'span') {
   return el(tag, 'total', n, ' ', el('span', 'moeda', moeda));
 }
 
+/** Busca pronta da gema no site oficial: mesmo nível, sem qualidade e sem socket extra (o normal são 2). */
+function linkMercado(nome) {
+  const [, gema, nivel] = nome.match(/^(.*?)(?: \(Level (\d+)\))?$/);
+  if (!GEMAS.has(gema) || !PRECOS) return null;
+  const misc = { gem_sockets: { max: 2 } };
+  if (nivel) misc.gem_level = { min: +nivel, max: +nivel };
+  const busca = {
+    query: {
+      status: { option: 'securable' }, type: gema, stats: [{ type: 'and', filters: [] }],
+      filters: { type_filters: { filters: { quality: { max: 0 } } }, misc_filters: { filters: misc } },
+    },
+    sort: { price: 'asc' },
+  };
+  const a = el('a', 'mercado', t('verMercado'));
+  a.href = `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(PRECOS.liga)}?q=${encodeURIComponent(JSON.stringify(busca))}`;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.setAttribute('aria-label', t('verMercadoItem', nome));
+  return a;
+}
+
 const preco = (l) => ITENS[l.nome];
 const total = (l) => preco(l) * l.qtd;
 const rotulo = (l) => (l.qtd > 1 ? `${l.qtd}x ${l.nome}` : l.nome);
@@ -149,6 +182,8 @@ function linhaDaLista(l, lugar) {
   const texto = el('div', '', el('div', 'nome', rotulo(l)));
   if (l.duvida) texto.append(confira(l));
   else if (temPreco && conta(l)) texto.append(el('div', 'conta', conta(l)));
+  const mercado = temPreco ? null : linkMercado(l.nome);
+  if (mercado) texto.append(mercado);
   const li = el('li', l.duvida ? 'duvida' : '', el('div', 'item',
     el('span', 'lugar', lugar ? t('lugar', lugar) : ''), figura(l.nome), texto,
     temPreco ? valor(total(l)) : el('span', 'total nada', t('semPreco')), botaoCorrigir(l)));
@@ -266,8 +301,8 @@ function mostrarPrecos() {
   const horas = Math.floor((Date.now() - quando) / 3600000);
   const dia = quando.toLocaleDateString(t('codigo'), { day: 'numeric', month: 'short' });
   const hora = quando.toLocaleTimeString(t('codigo'), { hour: '2-digit', minute: '2-digit' });
-  $('precos').replaceChildren(el('strong', '', PRECOS.liga), ` · ${t('precosDe', dia, hora)}`);
-  if (horas >= 3) $('precos').append(el('span', 'antigos', horas < 48 ? t('antigosHoras', horas) : t('antigosDias', Math.floor(horas / 24))));
+  $('faixaPrecos').replaceChildren(el('strong', '', PRECOS.liga), ` · ${t('precosDe', dia, hora)}`);
+  if (horas >= 3) $('faixaPrecos').append(el('span', 'antigos', horas < 48 ? t('antigosHoras', horas) : t('antigosDias', Math.floor(horas / 24))));
 }
 
 function mostrarMelhores() {
@@ -276,9 +311,58 @@ function mostrarMelhores() {
     el('span', 'lugar', t('lugar', i + 1)), figura(nome), el('span', 'nome', nome), valor(p))));
 }
 
+/** Rumores agrupados pela nota, e as grandes expedições em ordem. */
+function mostrarRumores() {
+  const antes = (r) => el('span', 'antes', t('notaAntes', r.antes));
+  const notas = [...new Set(RUMORES.map((r) => r.nota))];
+  $('rumores').replaceChildren(...notas.map((nota) => el('div', `faixa nota-${nota}`, el('h3', '', nota),
+    el('ul', '', ...RUMORES.filter((r) => r.nota === nota).map((r) => el('li', r.tipo,
+      el('strong', '', r.rumor), el('span', 'mapa', r.mapa), el('p', '', r[idioma][0]),
+      el('p', 'pe', el('span', 'tipo', t('tipos')[r.tipo] + (r.waystone ? ` · Waystone ${r.waystone}+` : '')), antes(r))))))));
+  $('grandes').replaceChildren(...RUMORES.filter((r) => r.tipo === 'grande').map((r, i) => el('li', `nota-${r.nota}`,
+    el('span', 'lugar', t('lugar', i + 1)),
+    el('div', '', el('strong', '', r.mapa), el('span', 'mapa', r.rumor)),
+    el('p', '', `${r[idioma][0]} `, el('span', 'dica', r[idioma][1])),
+    antes(r), el('b', 'selo', r.nota))));
+}
+
+/** Mostra uma lista da página de logbooks por vez. */
+const abas = [...document.querySelectorAll('.abas button')];
+function abrirAba(aba) {
+  for (const b of abas) {
+    b.setAttribute('aria-selected', String(b === aba));
+    b.tabIndex = b === aba ? 0 : -1;
+    $(b.getAttribute('aria-controls')).hidden = b !== aba;
+  }
+}
+abas.forEach((b, i) => {
+  b.addEventListener('click', () => abrirAba(b));
+  b.addEventListener('keydown', (ev) => {
+    const passo = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+    if (!passo) return;
+    const outra = abas[(i + passo + abas.length) % abas.length];
+    abrirAba(outra);
+    outra.focus();
+  });
+});
+
+/** O endereço diz qual parte do site está aberta: #logbooks ou preços. */
+function mostrarPagina() {
+  const logbooks = location.hash === '#logbooks';
+  $('paginaPrecos').hidden = $('faixaPrecos').hidden = logbooks;
+  $('paginaLogbooks').hidden = !logbooks;
+  for (const a of document.querySelectorAll('.paginas a')) {
+    if ((a.hash === '#logbooks') === logbooks) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', mostrarPagina);
+
 let ultimo = null;
 /** Recebe um print a qualquer momento. O que está na tela só sai depois que a imagem nova abre. */
 function receber(arquivo) {
+  if (location.hash === '#logbooks') { location.hash = '#precos'; mostrarPagina(); } // O print é sempre da parte de preços.
   if (!arquivo || !arquivo.type.startsWith('image/')) {
     avisar('avisoSemImagem');
     return;
@@ -331,6 +415,7 @@ function usarIdioma(novo) {
   avisar(avisoAtual);
   mostrarPrecos();
   mostrarMelhores();
+  mostrarRumores();
   if (tela === 'inicio') return;
   const digitado = [...document.querySelectorAll('.editar input')].map((i) => i.value);
   desenharMesa();
@@ -344,6 +429,7 @@ for (const b of document.querySelectorAll('.idioma button')) {
   });
 }
 usarIdioma(idioma);
+mostrarPagina();
 $('nomes').append(...Object.keys(ITENS).map((n) => { const o = el('option'); o.value = n; return o; }));
 
 // Símbolos inventados para o Jambo Exile, em volta da fruta.

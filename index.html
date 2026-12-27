@@ -34,18 +34,22 @@
   </svg>
 
   <header class="topo">
-    <a class="marca" href="./" data-t-nome="inicio" aria-label="Jambo Exile, início">
+    <a class="marca" href="index.html" data-t-nome="inicio" aria-label="Jambo Exile, início">
       <svg aria-hidden="true"><use href="#jambo"/></svg>
       <span>Jambo <b>Exile</b></span>
     </a>
-    <p class="precos" id="precos"></p>
+    <nav class="paginas" data-t-nome="paginas" aria-label="Partes do site">
+      <a href="#precos" data-t="navPrecos" aria-current="page">Preços</a>
+      <a href="#logbooks" data-t="navLogbooks">Rumores e logbooks</a>
+    </nav>
+    <p class="precos" id="faixaPrecos"></p>
     <div class="idioma" role="group" data-t-nome="idioma" aria-label="Idioma">
       <button type="button" value="pt" lang="pt-BR" title="Português (Brasil)" aria-pressed="true"><svg viewBox="0 0 28 20" aria-hidden="true"><path fill="#009C3B" d="M0 0h28v20H0z"/><path fill="#FFDF00" d="M14 2.4 25.4 10 14 17.6 2.6 10z"/><circle cx="14" cy="10" r="4.4" fill="#002776"/><path d="M9.8 9.2c3-.6 6 .2 8.3 2.2" fill="none" stroke="#fff" stroke-width="1"/></svg> PT</button>
       <button type="button" value="en" lang="en" title="English" aria-pressed="false"><svg viewBox="0 0 28 20" aria-hidden="true"><path fill="#fff" d="M0 0h28v20H0z"/><path stroke="#B22234" stroke-width="1.54" d="M0 0.77h28M0 3.85h28M0 6.92h28M0 10.00h28M0 13.08h28M0 16.15h28M0 19.23h28"/><path fill="#3C3B6E" d="M0 0h11.2v10.77H0z"/><path stroke="#fff" stroke-width="1.5" stroke-linecap="round" d="M2.2 2.2h.01M5.6 2.2h.01M9 2.2h.01M2.2 5.4h.01M5.6 5.4h.01M9 5.4h.01M2.2 8.6h.01M5.6 8.6h.01M9 8.6h.01"/></svg> EN</button>
     </div>
   </header>
 
-  <main>
+  <main id="paginaPrecos">
     <div class="aviso" id="aviso" role="alert" hidden></div>
 
     <section class="inicio" id="inicio">
@@ -85,11 +89,31 @@
     </section>
   </main>
 
+  <main id="paginaLogbooks" class="logbooks" hidden>
+    <header>
+      <h1 data-t="logTitulo">Qual rumor vale o logbook?</h1>
+      <p data-t="logNota">Antes de gastar o logbook, passe o mouse nas Uncharted Waters para ver os rumores e procure por eles aqui.</p>
+    </header>
+    <div class="abas" role="tablist" data-t-nome="abas" aria-label="Listas">
+      <button type="button" role="tab" id="abaRumores" aria-controls="listaRumores" aria-selected="true" data-t="rumores">Melhores rumores</button>
+      <button type="button" role="tab" id="abaGrandes" aria-controls="listaGrandes" aria-selected="false" tabindex="-1" data-t="grandes">Melhores mapas de grande expedição</button>
+    </div>
+    <section role="tabpanel" id="listaRumores" aria-labelledby="abaRumores">
+      <div id="rumores"></div>
+    </section>
+    <section role="tabpanel" id="listaGrandes" aria-labelledby="abaGrandes" hidden>
+      <p class="nota" data-t="grandesNota">Todos pedem Waystone Tier 6 ou maior.</p>
+      <ol id="grandes"></ol>
+    </section>
+    <p class="nota"><span data-t="logFonte">Ranking sugerido por jogadores, não é oficial. Nota principal:</span> <a href="https://conquestcapped.com/guides/path-of-exile-2/expedition-tier-list/">ConquestCapped, 1.0</a>. <span data-t="logFonteAntes">Nota antiga:</span> <a href="https://docs.google.com/spreadsheets/d/14FFZPebLxeWIBGlbD-zKCxIy33lkOWpILO5JleVBnUw">0.5</a>.</p>
+  </main>
+
   <footer><span data-t="rodape">Projeto de fã, sem ligação com a Grinding Gear Games. Preços do</span> <a href="https://poe.ninja">poe.ninja</a>.</footer>
 
   <datalist id="nomes"></datalist>
   <script src="textos.js"></script>
   <script src="precos.js"></script>
+  <script src="rumores.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

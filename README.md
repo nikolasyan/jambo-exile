@@ -18,6 +18,7 @@ Projeto de fã, sem ligação com a Grinding Gear Games.
 - A melhor recompensa **entre as que têm preço**, em destaque.
 - Nome, quantidade, preço unitário e total em Chaos (em Divine a partir de 1 Divine).
 - A melhor runa para passar adiante na expedição, entre as que o jogo destaca no print. A ordem é opinião de jogadores e fica em `MELHORES_RUNAS`, no `app.js`.
+- Parte "Rumores e logbooks": ranking dos 20 rumores e dos 11 mapas de grande expedição. As notas são opinião de jogadores; as fontes e a ordem ficam em `rumores.js`.
 - "Sem preço" quando o item não tem mercado. Nunca um valor inventado.
 - "Confira" quando a leitura ficou em dúvida, com correção à mão.
 - As linhas que não foram reconhecidas.
@@ -34,6 +35,7 @@ Projeto de fã, sem ligação com a Grinding Gear Games.
 
 Fonte principal: [poe.ninja](https://poe.ninja/docs/api), tipos `Currency`, `Runes`, `Verisium`, `Expedition`, `UncutGems` e `Ritual` (as Sagas estão nele). O navegador não chama o poe.ninja direto: uma tarefa agendada baixa os preços uma vez por hora e salva um `precos.js` (é `.js` para o site abrir também com dois cliques). Se ela falhar, fica o último arquivo bom e o site avisa que os preços estão antigos.
 
+- Gemas prontas, como Skyfall (Level 20), só são vendidas no site oficial de trocas. Nenhuma API gratuita tem o preço, e a GGG proíbe programas de consultar esse site. Por isso o site mostra um link com a busca pronta (mesmo nível, sem qualidade, até 2 sockets), que a pessoa abre.
 - As imagens dos itens abrem direto do endereço que o poe.ninja informa, e as das runas, do poe2db. Não são copiadas para o repositório, porque a arte é da GGG.
 - `primaryValue` vem em Divine. Para Chaos, multiplicar por `core.rates.chaos`.
 - Fonte reserva: [histórico público de trocas da GGG](https://www.pathofexile.com/developer/docs/reference).
