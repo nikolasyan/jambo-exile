@@ -4,7 +4,7 @@ Site pessoal para usar jogando Path of Exile 2 (liga Conquerors of Wraeclast). V
 
 Projeto de fã, sem ligação com a Grinding Gear Games.
 
-> Em construção: o visual está pronto, com um exemplo de preços parados. Faltam a leitura do print e os preços automáticos. Para ver, abra o `index.html` no navegador.
+> Em construção: o visual está pronto, com preços reais e as 10 melhores recompensas na página inicial. Faltam a leitura do print e a atualização automática dos preços. Por enquanto, atualize com `node ferramentas/atualizar-precos.js`. Para ver, abra o `index.html` no navegador.
 
 ## Como vai funcionar
 
@@ -17,6 +17,7 @@ Projeto de fã, sem ligação com a Grinding Gear Games.
 
 - A melhor recompensa **entre as que têm preço**, em destaque.
 - Nome, quantidade, preço unitário e total em Chaos (em Divine a partir de 1 Divine).
+- A melhor runa para passar adiante na expedição, entre as que o jogo destaca no print. A ordem é opinião de jogadores e fica em `MELHORES_RUNAS`, no `app.js`.
 - "Sem preço" quando o item não tem mercado. Nunca um valor inventado.
 - "Confira" quando a leitura ficou em dúvida, com correção à mão.
 - As linhas que não foram reconhecidas.
@@ -27,12 +28,13 @@ Projeto de fã, sem ligação com a Grinding Gear Games.
 - Custo zero, sem API paga.
 - Só a imagem que o usuário cola. Sem overlay, sem ler a tela, a memória ou os arquivos do jogo, sem automação.
 - A imagem não sai do computador.
-- Interface em português do Brasil; nomes dos itens em inglês, como no jogo.
+- Interface em português do Brasil e em inglês, com troca no topo. Os textos ficam em `textos.js`; os nomes dos itens ficam em inglês, como no jogo.
 
 ## Preços
 
-Fonte principal: [poe.ninja](https://poe.ninja/docs/api), tipos `Currency`, `Runes`, `Verisium`, `Expedition`, `UncutGems` e `Ritual` (as Sagas estão nele). O navegador não chama o poe.ninja direto: uma tarefa agendada baixa os preços uma vez por hora e salva um `precos.json`. Se ela falhar, fica o último arquivo bom e o site avisa que os preços estão antigos.
+Fonte principal: [poe.ninja](https://poe.ninja/docs/api), tipos `Currency`, `Runes`, `Verisium`, `Expedition`, `UncutGems` e `Ritual` (as Sagas estão nele). O navegador não chama o poe.ninja direto: uma tarefa agendada baixa os preços uma vez por hora e salva um `precos.js` (é `.js` para o site abrir também com dois cliques). Se ela falhar, fica o último arquivo bom e o site avisa que os preços estão antigos.
 
+- As imagens dos itens abrem direto do endereço que o poe.ninja informa. Não são copiadas para o repositório, porque a arte é da GGG.
 - `primaryValue` vem em Divine. Para Chaos, multiplicar por `core.rates.chaos`.
 - Fonte reserva: [histórico público de trocas da GGG](https://www.pathofexile.com/developer/docs/reference).
 - Em 27/12/2026, 186 das 283 recompensas tinham preço. Ficam de fora principalmente gemas de skill, únicos aleatórios ("Unique Belt") e alguns Flux de nível baixo.
@@ -44,6 +46,7 @@ Lista de nomes: [All Runeshape Combinations](https://pathofexile2.th.gl/guides/a
 - Celular (foto, galeria e tela adaptada).
 - Overlay, login e histórico.
 - Outras telas do jogo e o perigo das runas.
+- Montar a linha de explosão passo a passo.
 
 ## Pronto quando
 

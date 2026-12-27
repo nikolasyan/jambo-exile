@@ -44,8 +44,14 @@ a { color: var(--rosa-claro); }
 .marca { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 700 22px Outfit, sans-serif; }
 .marca svg { width: 53px; height: 40px; }
 .marca b { font-weight: 800; color: var(--rosa); }
-.precos { color: var(--texto-3); font-size: 14px; text-align: right; }
+.precos { margin-left: auto; color: var(--texto-3); font-size: 14px; text-align: right; }
 .precos strong { color: var(--texto-2); }
+.precos .antigos { display: block; color: var(--alerta); }
+
+.idioma { display: flex; flex: none; padding: 3px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--linha); }
+.idioma button { min-width: 44px; min-height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--texto-2); font: 700 14px "Nunito Sans", sans-serif; cursor: pointer; }
+.idioma button:hover { color: var(--texto); }
+.idioma button[aria-pressed=true] { background: #3b141f; color: var(--rosa-claro); }
 
 main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-bottom: 32px; }
 footer { padding-block: 20px; color: var(--texto-3); font-size: 13px; }
@@ -62,17 +68,17 @@ footer { padding-block: 20px; color: var(--texto-3); font-size: 13px; }
 .aviso { padding: 14px 18px; border-radius: 12px; background: var(--alerta-fundo); color: #ffe2b0; }
 
 /* Início: a área de colar, com as runas em volta do jambo */
-.inicio { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.inicio { display: flex; flex-direction: column; gap: 14px; }
 .inicio > .nota { text-align: center; }
 .area {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 12px; padding: 40px 24px; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 56px; padding: 28px 24px;
   background: var(--painel); border: 2px dashed #4a2a35; border-radius: 26px;
 }
+.convite { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .area h1 { font-size: 42px; font-weight: 800; }
-.area > p { color: var(--texto-2); font-size: 18px; }
+.convite > p { color: var(--texto-2); font-size: 18px; }
 .area.solta { border-color: var(--rosa); background: var(--alto); }
-.roda { position: relative; width: 260px; height: 260px; margin-bottom: 8px; }
+.roda { position: relative; width: 260px; height: 260px; flex: none; }
 .roda .fruta { position: absolute; left: 48px; top: 68px; width: 164px; height: 124px; }
 .roda .runa {
   position: absolute; left: 114px; top: 114px; width: 32px; height: 32px;
@@ -85,7 +91,21 @@ kbd {
   min-width: 58px; padding: 10px 14px; border-radius: 12px; background: var(--alto);
   border: 1px solid var(--linha); border-bottom-width: 4px; color: var(--texto); font: 500 18px var(--numero);
 }
-.outros { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.outros { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.melhores { margin-top: 18px; }
+.melhores h2 { font-size: 24px; }
+.melhores ol { list-style: none; margin: 10px 0 0; padding: 0; columns: 2; column-gap: 48px; }
+.melhores li { display: grid; grid-template-columns: 38px 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--linha-fraca); break-inside: avoid; }
+.melhores .lugar { color: var(--texto-3); font: 500 15px var(--numero); }
+.melhores .nome { font-weight: 700; overflow-wrap: anywhere; }
+.melhores .total { font: 500 16px var(--numero); white-space: nowrap; }
+.melhores li:first-child :is(.lugar, .total) { color: var(--rosa); }
+
+/* Imagem dos itens */
+.figura { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--alto); }
+.figura:empty { background: none; box-shadow: inset 0 0 0 1px var(--linha); }
+.figura img { display: block; width: 36px; height: 36px; object-fit: contain; }
 
 /* Mesa: print de um lado, resultado do outro */
 .mesa { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
@@ -111,17 +131,27 @@ kbd {
 }
 .melhor svg { --sombra: #6f0a1e; position: absolute; right: 24px; top: 28px; width: 214px; height: 162px; }
 .melhor .rotulo { font-weight: 700; color: #ffd0d6; }
-.melhor h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 800; overflow-wrap: anywhere; }
+.melhor .quem { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; }
+.melhor .figura { flex: none; width: 64px; height: 64px; border-radius: 12px; background: #7d0c22; }
+.melhor .figura img { width: 56px; height: 56px; }
+.melhor h2 { font-size: 34px; font-weight: 800; overflow-wrap: anywhere; }
 .melhor .total { font: 500 30px/1.2 var(--numero); }
 .melhor .conta { margin-top: 4px; color: #ffd0d6; font-size: 15px; }
 .melhor .confira { margin-top: 8px; color: #ffe2b0; }
 .melhor .lapis { margin: 12px 0 0 -12px; color: var(--texto); }
 .melhor .lapis:hover { background: #7d0c22; }
 
+.passar { padding: 18px 22px; border-radius: 16px; background: var(--alto); }
+.passar .rotulo { font-weight: 700; color: var(--folha); }
+.passar h3 { margin: 2px 0 6px; font-size: 24px; }
+.passar p { color: var(--texto-2); }
+.passar strong { color: var(--texto); }
+.passar .nota { margin-top: 8px; color: var(--texto-3); }
+
 .lista { list-style: none; margin: 0; padding: 0; }
 .lista > li { border-bottom: 1px solid var(--linha-fraca); }
 .lista > li:last-child { border: 0; }
-.item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; }
+.item { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; }
 .item .lugar { color: var(--texto-3); font: 500 15px var(--numero); }
 .item .nome { font-weight: 700; overflow-wrap: anywhere; }
 .item .conta { color: var(--texto-3); font-size: 14px; }
@@ -151,7 +181,11 @@ kbd {
   .mesa { grid-template-columns: minmax(0, 1fr); }
   .resultado { order: -1; }
   .topo, main, footer { padding-inline: 16px; }
+  .area { flex-direction: column; gap: 12px; text-align: center; }
+  .convite { align-items: center; }
+  .outros { justify-content: center; }
   .area h1 { font-size: 32px; }
+  .melhores ol { columns: 1; }
   .melhor { padding-right: 140px; }
   .melhor svg { right: 12px; width: 120px; height: 91px; }
 }

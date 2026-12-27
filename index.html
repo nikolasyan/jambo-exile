@@ -34,11 +34,15 @@
   </svg>
 
   <header class="topo">
-    <a class="marca" href="./" aria-label="Jambo Exile, início">
+    <a class="marca" href="./" data-t-nome="inicio" aria-label="Jambo Exile, início">
       <svg aria-hidden="true"><use href="#jambo"/></svg>
       <span>Jambo <b>Exile</b></span>
     </a>
     <p class="precos" id="precos"></p>
+    <div class="idioma" role="group" data-t-nome="idioma" aria-label="Idioma">
+      <button type="button" value="pt" lang="pt-BR" title="Português (Brasil)" aria-pressed="true">PT</button>
+      <button type="button" value="en" lang="en" title="English" aria-pressed="false">EN</button>
+    </div>
   </header>
 
   <main>
@@ -49,23 +53,30 @@
         <div class="roda" id="roda" aria-hidden="true">
           <svg class="fruta"><use href="#jambo"/></svg>
         </div>
-        <h1>Qual recompensa vale mais?</h1>
-        <p>Cole aqui o print da tela <span lang="en">Runeshape Combinations</span>.</p>
-        <p class="teclas"><kbd>Ctrl</kbd> <span>+</span> <kbd>V</kbd></p>
-        <p class="outros">
-          <button type="button" class="botao" id="escolher">Escolher arquivo</button>
-          <button type="button" class="botao fraco" id="verExemplo">Ver um exemplo</button>
-        </p>
-        <input type="file" id="arquivo" accept="image/*" hidden>
+        <div class="convite">
+          <h1 data-t="titulo">Qual recompensa vale mais?</h1>
+          <p><span data-t="convite">Cole aqui o print da tela</span> <span lang="en">Runeshape Combinations</span><span data-t="conviteFim">.</span></p>
+          <p class="teclas"><kbd>Ctrl</kbd> <span>+</span> <kbd>V</kbd></p>
+          <p class="outros">
+            <button type="button" class="botao" id="escolher" data-t="escolher">Escolher arquivo</button>
+            <button type="button" class="botao fraco" id="verExemplo" data-t="verExemplo">Ver um exemplo</button>
+          </p>
+          <input type="file" id="arquivo" accept="image/*" hidden>
+        </div>
       </div>
-      <p class="nota">O print é lido aqui no seu computador e não é enviado para lugar nenhum.</p>
+      <p class="nota" data-t="privacidade">O print é lido aqui no seu computador e não é enviado para lugar nenhum.</p>
+      <div class="melhores" id="melhores">
+        <h2 data-t="melhores">Melhores recompensas agora</h2>
+        <p class="nota" data-t="melhoresNota">Valor de 1 unidade, entre as recompensas da Expedition que têm preço de mercado.</p>
+        <ol id="dez"></ol>
+      </div>
     </section>
 
     <section class="mesa" id="mesa" hidden>
       <div class="lado">
         <div class="cabeca">
           <h2 id="tituloPrint">Seu print</h2>
-          <p class="trocar"><kbd>Ctrl</kbd> + <kbd>V</kbd> troca o print</p>
+          <p class="trocar"><kbd>Ctrl</kbd> + <kbd>V</kbd> <span data-t="trocar">troca o print</span></p>
         </div>
         <div class="print" id="print"></div>
         <p class="nota" id="notaPrint"></p>
@@ -74,9 +85,11 @@
     </section>
   </main>
 
-  <footer>Projeto de fã, sem ligação com a Grinding Gear Games. Preços do <a href="https://poe.ninja">poe.ninja</a>.</footer>
+  <footer><span data-t="rodape">Projeto de fã, sem ligação com a Grinding Gear Games. Preços do</span> <a href="https://poe.ninja">poe.ninja</a>.</footer>
 
   <datalist id="nomes"></datalist>
+  <script src="textos.js"></script>
+  <script src="precos.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

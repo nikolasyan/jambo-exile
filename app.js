@@ -1,42 +1,43 @@
 'use strict';
 
-// ---------------------------------------------------------------------------
-// Dados de EXEMPLO. Os preços são reais (poe.ninja, 27/12/2026), em Divine,
-// mas ficam parados: o precos.json atualizado sozinho ainda será feito.
-// `null` = item conhecido, sem preço de mercado.
-// ---------------------------------------------------------------------------
-const EXEMPLO = {
-  liga: 'Conquerors of Wraeclast',
-  data: '27/12/2026',
-  chaosPorDivine: 23.28,
-  precos: {
-    'Divine Orb': 1,
-    'Perfect Exalted Orb': 2.31,
-    'Greater Exalted Orb': 0.017,
-    'Exalted Orb': 0.002799,
-    'Chaos Orb': 0.04296,
-    "Uhtred's Saga": 0.58,
-    'Charging Rune': 0.1285,
-    'Greater Charging Rune': 0.004731,
-    'Blazing Flux': 0.0684,
-    'Skyfall (Level 20)': null,
-    'Unique Belt': null,
-  },
-  linhas: [
-    { lido: '3x Exalted Orb', nome: 'Exalted Orb', qtd: 3 },
-    { lido: 'Skyfall (Level 20)', nome: 'Skyfall (Level 20)', qtd: 1 },
-    { lido: 'Perfect Exalted Orb', nome: 'Perfect Exalted Orb', qtd: 1 },
-    { lido: 'Char ing Rune', nome: 'Charging Rune', qtd: 1, duvida: true },
-    { lido: "Uhtred's Saga", nome: "Uhtred's Saga", qtd: 1 },
-    { lido: '10x Chaos Orb', nome: 'Chaos Orb', qtd: 10 },
-    { lido: 'Unique Belt', nome: 'Unique Belt', qtd: 1 },
-    { lido: '2x Bla ng F ux', nome: null, qtd: 2 },
-  ],
-};
+// Vem do precos.js, gerado por ferramentas/atualizar-precos.js.
+const PRECOS = window.PRECOS ?? null;
+const ITENS = PRECOS?.itens ?? {};
+const IMAGENS = PRECOS?.imagens ?? {};
+
+// Runas que vale mais passar adiante na expedição, da melhor para a pior. Para mudar a ordem, mexa só aqui.
+// É opinião de jogadores (guia da comunidade, versão 0.5.5), não um dado do jogo.
+// Runa fora desta lista não é indicada.
+const MELHORES_RUNAS = ['Opulent Rune', 'Power Rune', 'Oath Rune', 'Death Rune', 'Soul Rune', 'Time Rune'];
+
+// Linhas de mentira para mostrar a tela de resultado. Os preços são os reais.
+// `passa` é a runa que o jogo destaca em cada combinação. No print real ela tem que ser lida da imagem:
+// não dá para deduzir pelo nome, porque a posição destacada é sorteada em cada Remnant.
+const EXEMPLO = [
+  { lido: '3x Exalted Orb', nome: 'Exalted Orb', qtd: 3, passa: 'Moon Rune' },
+  { lido: 'Skyfall (Level 20)', nome: 'Skyfall (Level 20)', qtd: 1 },
+  { lido: 'Perfect Exalted Orb', nome: 'Perfect Exalted Orb', qtd: 1, passa: 'Life Rune' },
+  { lido: 'Char ing Rune', nome: 'Charging Rune', qtd: 1, duvida: true, passa: 'Sky Rune' },
+  { lido: "Uhtred's Saga", nome: "Uhtred's Saga", qtd: 1, passa: 'Time Rune' },
+  { lido: '10x Chaos Orb', nome: 'Chaos Orb', qtd: 10 },
+  { lido: 'Unique Belt', nome: 'Unique Belt', qtd: 1 },
+  { lido: '2x Bla ng F ux', nome: null, qtd: 2 },
+];
 
 const $ = (id) => document.getElementById(id);
 let linhas = [];
 let editando = null;
+let tela = 'inicio'; // 'inicio', 'exemplo' ou 'print'
+let avisoAtual = null; // chave do aviso em TEXTOS
+
+let idioma = 'pt';
+try { if (localStorage.getItem('idioma') in TEXTOS) idioma = localStorage.getItem('idioma'); } catch { /* Sem memória no navegador: fica em português. */ }
+
+/** Texto no idioma atual. */
+function t(chave, ...valores) {
+  const texto = TEXTOS[idioma][chave];
+  return typeof texto === 'function' ? texto(...valores) : texto;
+}
 
 /** Cria um elemento. Texto entra sempre como texto, nunca como HTML. */
 function el(tag, classe, ...filhos) {
@@ -62,30 +63,44 @@ function fruta() {
   return svg;
 }
 
-const numero = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Imagem do item. Sem imagem, ou se ela não abrir, fica o quadrinho vazio e o nome continua alinhado. */
+function figura(nome) {
+  const quadro = el('span', 'figura');
+  if (!IMAGENS[nome]) return quadro;
+  const img = el('img');
+  img.alt = ''; // O nome já está escrito ao lado.
+  img.referrerPolicy = 'no-referrer';
+  img.onerror = () => img.remove();
+  img.src = IMAGENS[nome];
+  quadro.append(img);
+  return quadro;
+}
+
+/** Duas casas; a partir de 100, sem casas, que ali só atrapalham. */
+const numero = (n) => n.toLocaleString(t('codigo'), { minimumFractionDigits: n < 100 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 });
 
 /** Em Chaos; a partir de 1 Divine, em Divine. */
 function dinheiro(divine) {
   if (divine >= 1) return `${numero(divine)} Divine`;
-  const chaos = divine * EXEMPLO.chaosPorDivine;
-  return chaos < 0.01 ? 'menos de 0,01 Chaos' : `${numero(chaos)} Chaos`;
+  const chaos = divine * PRECOS.chaosPorDivine;
+  return chaos < 0.01 ? t('quaseNada') : `${numero(chaos)} Chaos`;
 }
 
-const preco = (l) => EXEMPLO.precos[l.nome];
+const preco = (l) => ITENS[l.nome];
 const total = (l) => preco(l) * l.qtd;
 const rotulo = (l) => (l.qtd > 1 ? `${l.qtd}x ${l.nome}` : l.nome);
 /** Preço de uma unidade. Abaixo de 1 Chaos ganha uma casa a mais, para a conta fechar aos olhos. */
 function unidade(divine) {
-  const chaos = divine * EXEMPLO.chaosPorDivine;
+  const chaos = divine * PRECOS.chaosPorDivine;
   if (chaos >= 1 || chaos < 0.001) return dinheiro(divine);
-  return `${chaos.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} Chaos`;
+  return `${chaos.toLocaleString(t('codigo'), { maximumFractionDigits: 3 })} Chaos`;
 }
 const conta = (l) => (l.qtd > 1 ? `${l.qtd} × ${unidade(preco(l))}` : null);
-const confira = (l) => (l.duvida ? el('p', 'confira', `Confira: li “${l.lido}”`) : null);
+const confira = (l) => (l.duvida ? el('p', 'confira', t('confira', l.lido)) : null);
 
 function botaoCorrigir(l) {
-  const b = botao('Corrigir', 'lapis', () => abrir(l));
-  b.setAttribute('aria-label', `Corrigir ${rotulo(l)}`);
+  const b = botao(t('corrigir'), 'lapis', () => abrir(l));
+  b.setAttribute('aria-label', t('corrigirItem', rotulo(l)));
   return b;
 }
 
@@ -99,16 +114,16 @@ function formulario(l) {
   qtd.value = l.qtd;
   const erro = el('p', 'erro');
   erro.setAttribute('role', 'alert');
-  const salvar = el('button', 'botao', 'Salvar');
-  const f = el('form', 'editar', el('label', '', 'Nome do item', nome), el('label', '', 'Quantidade', qtd),
-    salvar, botao('Cancelar', 'botao fraco', () => { editando = null; desenhar(); }), erro);
+  const salvar = el('button', 'botao', t('salvar'));
+  const f = el('form', 'editar', el('label', '', t('nomeItem'), nome), el('label', '', t('quantidade'), qtd),
+    salvar, botao(t('cancelar'), 'botao fraco', () => { editando = null; desenhar(); }), erro);
   f.noValidate = true;
   f.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const achado = Object.keys(EXEMPLO.precos).find((n) => n.toLowerCase() === nome.value.trim().toLowerCase());
+    const achado = Object.keys(ITENS).find((n) => n.toLowerCase() === nome.value.trim().toLowerCase());
     const q = Number(qtd.value);
-    if (!achado) { erro.textContent = 'Esse nome não está na lista de recompensas. Comece a digitar e escolha uma das sugestões.'; nome.focus(); return; }
-    if (!Number.isInteger(q) || q < 1) { erro.textContent = 'A quantidade precisa ser um número inteiro, de 1 para cima.'; qtd.focus(); return; }
+    if (!achado) { erro.textContent = t('erroNome'); nome.focus(); return; }
+    if (!Number.isInteger(q) || q < 1) { erro.textContent = t('erroQtd'); qtd.focus(); return; }
     Object.assign(l, { nome: achado, qtd: q, duvida: false });
     editando = null;
     desenhar();
@@ -128,10 +143,26 @@ function linhaDaLista(l, lugar) {
   if (l.duvida) texto.append(confira(l));
   else if (temPreco && conta(l)) texto.append(el('div', 'conta', conta(l)));
   const li = el('li', l.duvida ? 'duvida' : '', el('div', 'item',
-    el('span', 'lugar', lugar ? `${lugar}º` : ''), texto,
-    el('span', temPreco ? 'total' : 'total nada', temPreco ? dinheiro(total(l)) : 'sem preço'), botaoCorrigir(l)));
+    el('span', 'lugar', lugar ? t('lugar', lugar) : ''), figura(l.nome), texto,
+    el('span', temPreco ? 'total' : 'total nada', temPreco ? dinheiro(total(l)) : t('semPreco')), botaoCorrigir(l)));
   if (editando === l) li.append(formulario(l));
   return li;
+}
+
+/** Qual das runas destacadas neste print vale mais passar adiante, e com qual recompensa ela vem. */
+function melhorRuna() {
+  const comRuna = linhas.filter((l) => l.passa);
+  if (!comRuna.length) return null; // Nenhum destaque lido: não inventa.
+  const runa = MELHORES_RUNAS.find((r) => comRuna.some((l) => l.passa === r));
+  if (!runa) return el('div', 'passar', el('p', 'rotulo', t('runaTitulo')), el('p', '', t('runaNenhuma')));
+  const valor = (l) => (l.nome && preco(l) != null ? total(l) : -1);
+  const vem = comRuna.filter((l) => l.passa === runa).sort((a, b) => valor(b) - valor(a)).map((l) => (l.nome ? rotulo(l) : l.lido));
+  return el('div', 'passar',
+    el('p', 'rotulo', t('runaTitulo')),
+    el('h3', '', runa),
+    el('p', '', t('runaEfeito')[runa]),
+    el('p', '', t('runaVem'), el('strong', '', vem.join(', '))),
+    el('p', 'nota', t('runaFonte')));
 }
 
 function desenhar() {
@@ -142,24 +173,28 @@ function desenhar() {
 
   if (comPreco.length) {
     const m = comPreco[0];
-    const emChaos = total(m) >= 1 ? `${numero(total(m) * EXEMPLO.chaosPorDivine)} Chaos` : null;
+    const emChaos = total(m) >= 1 ? `${numero(total(m) * PRECOS.chaosPorDivine)} Chaos` : null;
     partes.push(el('div', 'melhor', fruta(),
-      el('p', 'rotulo', semPreco.length || perdidas.length ? 'Melhor entre as que têm preço' : 'Melhor recompensa'),
-      el('h2', '', rotulo(m)), el('p', 'total', dinheiro(total(m))),
+      el('p', 'rotulo', semPreco.length || perdidas.length ? t('melhorComPreco') : t('melhorDeTodas')),
+      el('div', 'quem', figura(m.nome), el('h2', '', rotulo(m))), el('p', 'total', dinheiro(total(m))),
       el('p', 'conta', [conta(m), emChaos].filter(Boolean).join(' · ')), confira(m), botaoCorrigir(m)));
     if (editando === m) partes.push(formulario(m));
+  }
+  const runa = melhorRuna();
+  if (runa) partes.push(runa);
+  if (comPreco.length > 1) {
     partes.push(el('ol', 'lista', ...comPreco.slice(1).map((l, i) => linhaDaLista(l, i + 2))));
   }
   if (perdidas.length) {
     partes.push(el('div', 'grupo perdidas',
-      el('h3', '', perdidas.length === 1 ? '1 linha não foi reconhecida' : `${perdidas.length} linhas não foram reconhecidas`),
-      el('p', '', 'A lista está incompleta até você corrigir.'),
+      el('h3', '', t('perdidas', perdidas.length)),
+      el('p', '', t('perdidasNota')),
       el('ul', 'lista', ...perdidas.map((l) => el('li', '',
-        ...(editando === l ? [formulario(l)] : [el('code', '', l.lido), botao('Corrigir', 'lapis', () => abrir(l))]))))));
+        ...(editando === l ? [formulario(l)] : [el('code', '', l.lido), botao(t('corrigir'), 'lapis', () => abrir(l))]))))));
   }
   if (semPreco.length) {
-    partes.push(el('div', 'grupo', el('h3', '', 'Sem preço de mercado'),
-      el('p', '', 'Podem valer algo, mas não há como comparar.'),
+    partes.push(el('div', 'grupo', el('h3', '', t('semPrecoTitulo')),
+      el('p', '', t('semPrecoNota')),
       el('ul', 'lista', ...semPreco.map((l) => linhaDaLista(l)))));
   }
   $('resultado').replaceChildren(...partes);
@@ -168,37 +203,69 @@ function desenhar() {
 function mostrarMesa() {
   $('inicio').hidden = true;
   $('mesa').hidden = false;
-  avisar('');
+  window.scrollTo(0, 0);
+  avisar(null);
 }
 
-function avisar(texto) {
-  $('aviso').textContent = texto;
-  $('aviso').hidden = !texto;
+/** Mostra um aviso pela chave dele em TEXTOS; null esconde. */
+function avisar(chave) {
+  avisoAtual = chave;
+  $('aviso').textContent = chave ? t(chave) : '';
+  $('aviso').hidden = !chave;
 }
 
 function verExemplo() {
   mostrarMesa();
+  tela = 'exemplo';
   ultimo = null;
-  linhas = EXEMPLO.linhas.map((l) => ({ ...l }));
+  linhas = EXEMPLO.map((l) => ({ ...l }));
   editando = null;
-  $('tituloPrint').textContent = 'Print de exemplo';
-  $('notaPrint').textContent = 'O retângulo rosa marca a parte que o site lê.';
   $('print').replaceChildren(el('div', 'falso', el('h3', '', 'Runeshape Combinations'),
     el('ul', '', ...linhas.map((l) => el('li', '', l.nome ? rotulo(l) : '2x Blazing Flux')))));
-  $('precos').replaceChildren(el('strong', '', EXEMPLO.liga), ` · exemplo com preços de ${EXEMPLO.data}`);
-  desenhar();
+  desenharMesa();
+}
+
+/** Escreve os textos da tela do print, no idioma atual. */
+function desenharMesa() {
+  $('tituloPrint').textContent = t(tela === 'exemplo' ? 'printExemplo' : 'seuPrint');
+  $('notaPrint').textContent = tela === 'exemplo' ? t('notaExemplo') : '';
+  if (tela === 'exemplo') { desenhar(); return; }
+  $('print').querySelector('img').alt = t('printAlt');
+  // Nunca mostrar um resultado inventado: sem leitura, sem lista.
+  $('resultado').replaceChildren(el('div', 'grupo', el('h3', '', t('semLeitura')), el('p', '', t('semLeituraNota'))));
+}
+
+/** Liga e hora dos preços, no topo. Passou de 3 horas, avisa que estão antigos. */
+function mostrarPrecos() {
+  if (!PRECOS) {
+    avisar('avisoSemPrecos');
+    $('melhores').hidden = true;
+    $('verExemplo').hidden = true;
+    return;
+  }
+  const quando = new Date(PRECOS.atualizado);
+  const horas = Math.floor((Date.now() - quando) / 3600000);
+  const dia = quando.toLocaleDateString(t('codigo'), { day: 'numeric', month: 'short' });
+  const hora = quando.toLocaleTimeString(t('codigo'), { hour: '2-digit', minute: '2-digit' });
+  $('precos').replaceChildren(el('strong', '', PRECOS.liga), ` · ${t('precosDe', dia, hora)}`);
+  if (horas >= 3) $('precos').append(el('span', 'antigos', horas < 48 ? t('antigosHoras', horas) : t('antigosDias', Math.floor(horas / 24))));
+}
+
+function mostrarMelhores() {
+  const dez = Object.entries(ITENS).filter(([, p]) => p != null).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  $('dez').replaceChildren(...dez.map(([nome, p], i) => el('li', '',
+    el('span', 'lugar', t('lugar', i + 1)), figura(nome), el('span', 'nome', nome), el('span', 'total', dinheiro(p)))));
 }
 
 let ultimo = null;
 /** Recebe um print a qualquer momento. O que está na tela só sai depois que a imagem nova abre. */
 function receber(arquivo) {
   if (!arquivo || !arquivo.type.startsWith('image/')) {
-    avisar('Não encontrei uma imagem no que você colou. Tire o print com Win + Shift + S e cole de novo com Ctrl + V.');
+    avisar('avisoSemImagem');
     return;
   }
   const endereco = URL.createObjectURL(arquivo);
   const img = el('img');
-  img.alt = 'Print que você colou';
   ultimo = img;
   img.onload = () => {
     URL.revokeObjectURL(endereco);
@@ -206,23 +273,18 @@ function receber(arquivo) {
   };
   img.onerror = () => {
     URL.revokeObjectURL(endereco);
-    if (ultimo === img) avisar('Não consegui abrir essa imagem. O arquivo pode estar danificado. Tire outro print e tente de novo.');
+    if (ultimo === img) avisar('avisoImagemRuim');
   };
   img.src = endereco;
 }
 
 function mostrarPrint(img) {
   mostrarMesa();
+  tela = 'print';
   linhas = [];
   editando = null;
-  $('tituloPrint').textContent = 'Seu print';
-  $('notaPrint').textContent = '';
   $('print').replaceChildren(img);
-  $('precos').replaceChildren();
-  // Nunca mostrar um resultado inventado: sem leitura, sem lista.
-  $('resultado').replaceChildren(el('div', 'grupo', el('h3', '', 'A leitura do print ainda não foi feita'),
-    el('p', '', 'O site já recebe a imagem, mas esta versão mostra só o visual. Para conhecer o resultado, clique no logo e depois em “Ver um exemplo”.')));
-  window.scrollTo(0, 0);
+  desenharMesa();
 }
 
 document.addEventListener('paste', (ev) => {
@@ -239,7 +301,31 @@ $('escolher').addEventListener('click', () => $('arquivo').click());
 $('arquivo').addEventListener('change', (ev) => { if (ev.target.files[0]) receber(ev.target.files[0]); ev.target.value = ''; });
 $('verExemplo').addEventListener('click', verExemplo);
 
-$('nomes').append(...Object.keys(EXEMPLO.precos).map((n) => { const o = el('option'); o.value = n; return o; }));
+/** Reescreve a página inteira no idioma escolhido, sem sair da tela em que a pessoa está. */
+function usarIdioma(novo) {
+  idioma = novo;
+  document.documentElement.lang = t('codigo');
+  document.querySelector('meta[name=description]').content = t('descricao');
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const e of document.querySelectorAll('[data-t-nome]')) e.setAttribute('aria-label', t(e.dataset.tNome));
+  for (const b of document.querySelectorAll('.idioma button')) b.setAttribute('aria-pressed', String(b.value === idioma));
+  avisar(avisoAtual);
+  mostrarPrecos();
+  mostrarMelhores();
+  if (tela === 'inicio') return;
+  const digitado = [...document.querySelectorAll('.editar input')].map((i) => i.value);
+  desenharMesa();
+  document.querySelectorAll('.editar input').forEach((i, n) => { i.value = digitado[n]; });
+}
+
+for (const b of document.querySelectorAll('.idioma button')) {
+  b.addEventListener('click', () => {
+    usarIdioma(b.value);
+    try { localStorage.setItem('idioma', b.value); } catch { /* Não guardou: vale só até fechar a página. */ }
+  });
+}
+usarIdioma(idioma);
+$('nomes').append(...Object.keys(ITENS).map((n) => { const o = el('option'); o.value = n; return o; }));
 
 // Símbolos inventados para o Jambo Exile, em volta da fruta.
 ['M10 3l4 5-4 5-4-5zM10 13v4', 'M5 4h10L5 16h10z', 'M5 4v12M15 4v12M5 4l10 12M15 4L5 16', 'M5 4v6l5 6 5-6V4',
