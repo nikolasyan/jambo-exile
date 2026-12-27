@@ -1,0 +1,58 @@
+# Busca os preços no poe.ninja e publica o site no GitHub Pages, uma vez por hora e a cada mudança no código.
+# Os preços novos vão direto para o site, sem criar um registro por hora no histórico do repositório.
+name: Preços e site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *' # Minuto 17: na hora cheia o GitHub costuma atrasar.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Buscar os preços
+        run: |
+          for espera in 0 30 90; do
+            sleep "$espera"
+            if node ferramentas/atualizar-precos.js; then exit 0; fi
+          done
+          if [ "${{ github.event_name }}" = push ]; then
+            # Mudança no código: publica com os preços que já estão no ar, ou com os do repositório.
+            echo "::warning::Preços não atualizados. O site vai ao ar com os últimos preços bons."
+            if curl -fsS -m 30 -o /tmp/precos.js "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/precos.js" && node --check /tmp/precos.js; then
+              cp /tmp/precos.js precos.js
+            fi
+            exit 0
+          fi
+          echo "::error::Preços não atualizados em 3 tentativas. O site continua no ar com os últimos preços bons e avisa que estão antigos."
+          exit 1
+
+      - name: Separar só os arquivos do site
+        run: |
+          mkdir _site
+          cp -r index.html *.js estilo.css icone.svg fontes LICENSE _site/
+
+      - uses: actions/upload-pages-artifact@v5
+
+      - id: pages
+        uses: actions/deploy-pages@v5

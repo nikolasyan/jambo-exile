@@ -2,9 +2,11 @@
 
 Site pessoal para usar jogando Path of Exile 2 (liga Conquerors of Wraeclast). Você cola o print da tela **Runeshape Combinations** e ele mostra as recompensas da mais cara para a mais barata.
 
+**Site no ar: https://nikolasyan.github.io/jambo-exile/**
+
 Projeto de fã, sem ligação com a Grinding Gear Games.
 
-> Em construção: o visual está pronto, com preços reais e as 10 melhores recompensas na página inicial. Faltam a leitura do print e a atualização automática dos preços. Por enquanto, atualize com `node ferramentas/atualizar-precos.js`. Para ver, abra o `index.html` no navegador.
+> Em construção: o visual está pronto, com preços reais e as 10 melhores recompensas na página inicial. Falta a leitura do print. Para ver no computador, abra o `index.html` no navegador.
 
 ## Como vai funcionar
 
@@ -34,7 +36,7 @@ Projeto de fã, sem ligação com a Grinding Gear Games.
 
 ## Preços
 
-Fonte principal: [poe.ninja](https://poe.ninja/docs/api), tipos `Currency`, `Runes`, `Verisium`, `Expedition`, `UncutGems` e `Ritual` (as Sagas estão nele). O navegador não chama o poe.ninja direto: uma tarefa agendada baixa os preços uma vez por hora e salva um `precos.js` (é `.js` para o site abrir também com dois cliques). Se ela falhar, fica o último arquivo bom e o site avisa que os preços estão antigos.
+Fonte principal: [poe.ninja](https://poe.ninja/docs/api), tipos `Currency`, `Runes`, `Verisium`, `Expedition`, `UncutGems` e `Ritual` (as Sagas estão nele). Os drops dos chefes usam também `LineageSupportGems`, `Fragments` e os itens únicos. O navegador não chama o poe.ninja direto: o GitHub baixa os preços uma vez por hora e publica o site com um `precos.js` novo (`.github/workflows/publicar.yml`). Se a busca falhar, o site continua com os últimos preços bons e avisa quando eles passam de 3 horas. O `precos.js` do repositório é só uma cópia de reserva; para atualizá-la, use `node ferramentas/atualizar-precos.js`.
 
 - Gemas prontas, como Skyfall (Level 20), só são vendidas no site oficial de trocas. Nenhuma API gratuita tem o preço, e a GGG proíbe programas de consultar esse site. Por isso o site mostra um link com a busca pronta (mesmo nível, sem qualidade, até 2 sockets), que a pessoa abre.
 - As imagens dos itens abrem direto do endereço que o poe.ninja informa, e as das runas, do poe2db. Não são copiadas para o repositório, porque a arte é da GGG.
