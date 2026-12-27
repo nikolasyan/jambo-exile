@@ -62,29 +62,52 @@
 
   /** Quanto cada ponto da runa foge da cor do fundo dela. Serve para traço preto, roxo, branco ou amarelo. */
   function quadro(img, cx, cy, s) {
-    const lado = LADO * s, N = GRADE, soma = [];
-    const { data, width: W, height: H } = img;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const N = GRADE, { data, width: W, height: H } = img;
+    const xs = pontos(cx, s, W), ys = pontos(cy, s, H);
+    const saida = new Float32Array(N * N);
+    CANAIS.fill(0);
+    CONTAGEM.fill(0);
+    for (let j = 0, p = 0; j < N; j++) for (let i = 0; i < N; i++, p++) {
       let r = 0, g = 0, b = 0, n = 0;
-      for (const dy of [0.25, 0.75]) for (const dx of [0.25, 0.75]) {
-        const x = Math.round(cx + ((i + dx) / N - 0.5) * lado), y = Math.round(cy + ((j + dy) / N - 0.5) * lado);
-        if (x < 0 || y < 0 || x >= W || y >= H) continue;
-        const k = (y * W + x) * 4;
+      for (let v = 2 * j; v < 2 * j + 2; v++) for (let u = 2 * i; u < 2 * i + 2; u++) {
+        if (xs[u] < 0 || ys[v] < 0) continue;
+        const k = (ys[v] * W + xs[u]) * 4;
         r += data[k]; g += data[k + 1]; b += data[k + 2]; n++;
       }
-      soma.push(n ? [r / n, g / n, b / n] : [0, 0, 0]);
+      if (n) { r /= n; g /= n; b /= n; }
+      CANAIS[p * 3] = r; CANAIS[p * 3 + 1] = g; CANAIS[p * 3 + 2] = b;
+      CONTAGEM[r | 0]++; CONTAGEM[256 + (g | 0)]++; CONTAGEM[512 + (b | 0)]++;
     }
-    const f = [0, 1, 2].map((c) => mediana(soma.map((p) => p[c])));
-    return soma.map((p) => Math.min(120, Math.abs(p[0] - f[0]) + Math.abs(p[1] - f[1]) + Math.abs(p[2] - f[2])));
+    const [fr, fg, fb] = [0, 256, 512].map((c) => {
+      let soma = 0, i = 0;
+      while ((soma += CONTAGEM[c + i]) <= N * N / 2) i++;
+      return i + 0.5;
+    });
+    for (let p = 0; p < N * N; p++) {
+      saida[p] = Math.min(120, Math.abs(CANAIS[p * 3] - fr) + Math.abs(CANAIS[p * 3 + 1] - fg) + Math.abs(CANAIS[p * 3 + 2] - fb));
+    }
+    return saida;
+  }
+  const CANAIS = new Float32Array(GRADE * GRADE * 3), CONTAGEM = new Uint16Array(768);
+
+  /** Os dois pontos de cada casinha da grade num eixo. Fora do print vira -1. */
+  function pontos(centro, s, limite) {
+    const v = new Int32Array(GRADE * 2);
+    for (let i = 0; i < v.length; i++) {
+      const p = Math.round(centro + ((i + 0.5) / v.length - 0.5) * LADO * s);
+      v[i] = p < 0 || p >= limite ? -1 : p;
+    }
+    return v;
   }
 
   function normal(v) {
-    const m = v.reduce((a, b) => a + b, 0) / v.length;
-    let q = 0;
-    const o = Float32Array.from(v, (x) => x - m);
-    for (const x of o) q += x * x;
+    let m = 0, q = 0;
+    for (let i = 0; i < v.length; i++) m += v[i] / v.length;
+    const o = new Float32Array(v.length);
+    for (let i = 0; i < v.length; i++) { o[i] = v[i] - m; q += o[i] * o[i]; }
     q = Math.sqrt(q) || 1;
-    return o.map((x) => x / q);
+    for (let i = 0; i < v.length; i++) o[i] /= q;
+    return o;
   }
 
   let modelos;
@@ -149,29 +172,84 @@
     return { casas, combos, n };
   }
 
-  /** Altura de cada linha: onde as duas primeiras casas têm runas. Não depende do brilho do print. */
-  function acharLinhas(img, x0, s) {
-    const notas = [];
-    const passo = Math.max(1, Math.round(s));
-    for (let y = Math.ceil(16 * s); y < img.height - 14 * s; y += passo) {
+  const nota = (q, v) => { let n = 0; for (let i = 0; i < q.length; i++) n += q[i] * v[i]; return n; };
+
+  /**
+   * Altura e combinação provável de cada linha. Olha todas as runas juntas e aceita cada uma um pouco fora do lugar,
+   * então uma runa apagada ou uma medida um pouco errada não derruba a linha. Não depende do brilho do print.
+   */
+  function acharLinhas(img, x0, s, desvios) {
+    const M = prepararModelos(), CASAS = 5, passo = Math.max(1, Math.round(s));
+    const indice = new Map(M.map((m, i) => [m.nome, i]));
+    const combos = raiz.COMBINACOES.map((c) => c[2].slice(0, CASAS).map((r) => indice.get(r) ?? -1));
+    const ys = [];
+    for (let y = Math.ceil(16 * s); y < img.height - 14 * s; y += passo) ys.push(y);
+    // exatas[linha][casa * modelos + modelo]: melhor nota entre os desvios para os lados.
+    const exatas = ys.map((y) => {
+      const v = new Float32Array(CASAS * M.length).fill(-1);
+      for (let k = 0; k < CASAS; k++) for (const dx of desvios) {
+        const q = normal(quadro(img, x0 + (k * PASSO + dx) * s, y, s));
+        M.forEach((m, i) => { const n = nota(q, m.v), j = k * M.length + i; if (n > v[j]) v[j] = n; });
+      }
+      return v;
+    });
+    const achadas = ys.map((y, i) => {
+      const solta = exatas[i].slice();
+      for (const v of exatas.slice(Math.max(0, i - 2), i + 3)) for (let j = 0; j < v.length; j++) if (v[j] > solta[j]) solta[j] = v[j];
+      let melhor = { soma: 0 };
+      // Duas runas nítidas bastam, mesmo numa combinação que não está na lista.
+      const um = Math.max(...solta.subarray(0, M.length)), dois = Math.max(...solta.subarray(M.length, 2 * M.length));
+      if (um + dois > 1.1) melhor = { soma: um + dois - 0.4, firme: 0, runas: null };
+      for (const c of combos) {
+        let soma = 0, firme = 0;
+        c.forEach((m, k) => { if (m < 0) return; soma += solta[k * M.length + m] - 0.2; firme += exatas[i][k * M.length + m]; });
+        if (soma > melhor.soma) melhor = { soma, firme, runas: c, media: soma / c.length + 0.2 };
+      }
+      return { y, ...melhor };
+    }).filter((l) => l.soma > 0.75 && (!l.runas || l.media > 0.4));
+    const certas = [];
+    for (const l of achadas.sort((a, b) => b.soma + b.firme * 0.3 - a.soma - a.firme * 0.3)) {
+      if (certas.every((c) => Math.abs(c.y - l.y) > 30 * s)) certas.push(l);
+    }
+    return certas.sort((a, b) => a.y - b.y);
+  }
+
+  /** Com as linhas achadas, acerta a escala e o começo usando todas as runas delas. */
+  function acertarMedida(img, linhas, x0, s) {
+    const M = prepararModelos(), provas = linhas.filter((l) => l.runas).slice(0, 6);
+    if (!provas.length) return { x0, s };
+    const medir = (x, e, dys) => {
       let soma = 0;
-      for (const k of [0, 1]) {
-        const q = normal(quadro(img, x0 + k * PASSO * s, y, s));
-        let maior = 0;
-        for (const m of prepararModelos()) {
+      for (const l of provas) {
+        let maior = -1;
+        for (const dy of dys) {
           let n = 0;
-          for (let i = 0; i < q.length; i++) n += q[i] * m.v[i];
+          l.runas.forEach((m, k) => { if (m >= 0) n += nota(normal(quadro(img, x + k * PASSO * e, l.y + dy * s, e)), M[m].v) / l.runas.length; });
           if (n > maior) maior = n;
         }
-        soma += maior / 2;
+        soma += maior;
       }
-      notas.push([y, soma]);
+      return soma;
+    };
+    let melhor = { n: -1, x0, s };
+    for (let ds = -0.03; ds <= 0.0301; ds += 0.01) for (let dx = -3; dx <= 3; dx++) {
+      const n = medir(x0 + dx * s, s * (1 + ds), [-1.5, 0, 1.5]);
+      if (n > melhor.n) melhor = { n, x0: x0 + dx * s, s: s * (1 + ds) };
     }
-    const certas = [];
-    for (const [y, n] of notas.filter((q) => q[1] > 0.5).sort((a, b) => b[1] - a[1])) {
-      if (certas.every((c) => Math.abs(c - y) > 30 * s)) certas.push(y);
+    const meio = melhor;
+    for (const ds of [-0.005, 0, 0.005]) for (const dx of [-0.5, 0, 0.5]) {
+      const n = medir(meio.x0 + dx * s, meio.s * (1 + ds), [-1.5, -0.75, 0, 0.75, 1.5]);
+      if (n > melhor.n) melhor = { n, x0: meio.x0 + dx * s, s: meio.s * (1 + ds) };
     }
-    return certas.sort((a, b) => a - b);
+    return melhor;
+  }
+
+  /** Nota da runa mais parecida num ponto. */
+  function parecida(img, cx, cy, s) {
+    const q = normal(quadro(img, cx, cy, s));
+    let maior = -1;
+    for (const m of prepararModelos()) maior = Math.max(maior, nota(q, m.v));
+    return maior;
   }
 
   /** Tudo que dá para saber do print sem ler as letras. */
@@ -180,14 +258,20 @@
     let melhor = { nota: 0 };
     for (const g of acharFaixas(img)) for (let ds = -0.02; ds <= 0.021; ds += 0.01) for (let dx = -6; dx <= 6; dx++) {
       const s = g.s * (1 + ds), x0 = g.b - 468.3 * s + dx * s;
+      // A borda de cima também engana (coroa dourada, papel gasto), então cada faixa pode subir ou descer um pouco.
       let nota = 0;
       const provas = g.faixas.slice(0, 4);
-      for (const f of provas) for (const k of [0, 1]) nota += reconhecer(img, x0 + k * PASSO * s, f.y0 + 18 * s, s, 0).nota / provas.length / 2;
-      if (nota > melhor.nota) melhor = { nota, s, x0, b: g.b };
+      for (const f of provas) {
+        nota += Math.max(...[-2.5, 0, 2.5].map((dy) => (parecida(img, x0, f.y0 + (18 + dy) * s, s) + parecida(img, x0 + PASSO * s, f.y0 + (18 + dy) * s, s)) / 2)) / provas.length;
+      }
+      if (nota > melhor.nota) melhor = { nota, s, x0 };
     }
     if (melhor.nota < 0.4) return null;
-    const { s, x0, b } = melhor;
-    const ys = acharLinhas(img, x0, s);
+    const primeira = acharLinhas(img, melhor.x0, melhor.s, [-1.5, 0, 1.5]);
+    if (!primeira.length) return null;
+    const { s, x0 } = acertarMedida(img, primeira, melhor.x0, melhor.s);
+    const b = x0 + 468.3 * s;
+    const ys = acharLinhas(img, x0, s, [0]).map((l) => l.y);
     if (!ys.length) return null;
 
     // Brilho do papel numa altura, longe das runas e das letras mais compridas.
@@ -197,11 +281,15 @@
       for (let x = Math.round(x0 + 130 * s); x < b - 5 * s; x++) v.push(L[Math.round(y) * img.width + x] ?? 0);
       return y < 0 || y >= img.height ? 0 : mediana(v);
     };
-    // Outra faixa logo depois da última, ou antes da primeira: a lista continua fora do print.
-    const continua = (y, daqui) => papel(y) > papel(daqui) * 0.8;
+    // Outra faixa depois da última, ou antes da primeira. Inteira no print: a leitura falhou. Pela metade: a lista continua fora dele.
+    const vizinha = (centro, daqui, lado) => {
+      const corte = mediana([-9, 0, 9].map((dy) => papel(daqui + dy * s))) * 0.85;
+      const claro = (...dys) => dys.some((dy) => papel(centro + dy * lado * s) > corte);
+      return !claro(-17, -16, -15, -14, -13) ? [] : claro(0) && claro(12, 14) ? [{ falhou: true }] : [{ cortada: true }];
+    };
 
     const linhas = [];
-    if (continua(ys[0] - 30 * s, ys[0] - 15 * s)) linhas.push({ cortada: true });
+    linhas.push(...vizinha(ys[0] - 46 * s, ys[0], -1));
     ys.forEach((cy, i) => {
       const f = { y0: cy - 18 * s, y1: cy + 19 * s, b };
       const { casas, combos, n } = runasDaFaixa(img, f, x0, PASSO * s, s);
@@ -214,7 +302,7 @@
       const altura = (alta ? 81 : 47.2) * s;
       const falta = ys[i + 1] - cy - altura;
       if (falta > 30 * s) linhas.push({ falhou: true });
-      if (i === ys.length - 1 && continua(cy - 18 * s + altura + 2 * s, cy - 15 * s)) linhas.push({ cortada: true });
+      if (i === ys.length - 1) linhas.push(...vizinha(cy + altura, cy, 1));
     });
     marcarDouradas(linhas);
     return { linhas, s, x0 };
