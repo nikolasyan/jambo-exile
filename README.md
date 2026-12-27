@@ -34,7 +34,7 @@ Projeto de fã, sem ligação com a Grinding Gear Games.
 
 Fonte principal: [poe.ninja](https://poe.ninja/docs/api), tipos `Currency`, `Runes`, `Verisium`, `Expedition`, `UncutGems` e `Ritual` (as Sagas estão nele). O navegador não chama o poe.ninja direto: uma tarefa agendada baixa os preços uma vez por hora e salva um `precos.js` (é `.js` para o site abrir também com dois cliques). Se ela falhar, fica o último arquivo bom e o site avisa que os preços estão antigos.
 
-- As imagens dos itens abrem direto do endereço que o poe.ninja informa. Não são copiadas para o repositório, porque a arte é da GGG.
+- As imagens dos itens abrem direto do endereço que o poe.ninja informa, e as das runas, do poe2db. Não são copiadas para o repositório, porque a arte é da GGG.
 - `primaryValue` vem em Divine. Para Chaos, multiplicar por `core.rates.chaos`.
 - Fonte reserva: [histórico público de trocas da GGG](https://www.pathofexile.com/developer/docs/reference).
 - Em 27/12/2026, 186 das 283 recompensas tinham preço. Ficam de fora principalmente gemas de skill, únicos aleatórios ("Unique Belt") e alguns Flux de nível baixo.

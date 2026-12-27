@@ -6,9 +6,10 @@ const ITENS = PRECOS?.itens ?? {};
 const IMAGENS = PRECOS?.imagens ?? {};
 
 // Runas que vale mais passar adiante na expedição, da melhor para a pior. Para mudar a ordem, mexa só aqui.
-// É opinião de jogadores (guia da comunidade, versão 0.5.5), não um dado do jogo.
+// É opinião de jogadores, não um dado do jogo. Ordem do guia da ConquestCapped para a 1.0 (12/12/2026):
+// https://conquestcapped.com/guides/path-of-exile-2/expedition-remnants-runes/
 // Runa fora desta lista não é indicada.
-const MELHORES_RUNAS = ['Opulent Rune', 'Power Rune', 'Oath Rune', 'Death Rune', 'Soul Rune', 'Time Rune'];
+const MELHORES_RUNAS = ['Opulent Rune', 'Power Rune', 'Death Rune', 'Bond Rune', 'Oath Rune', 'Soul Rune', 'Time Rune'];
 
 // Linhas de mentira para mostrar a tela de resultado. Os preços são os reais.
 // `passa` é a runa que o jogo destaca em cada combinação. No print real ela tem que ser lida da imagem:
@@ -86,6 +87,12 @@ function dinheiro(divine) {
   return chaos < 0.01 ? t('quaseNada') : `${numero(chaos)} Chaos`;
 }
 
+/** O valor em destaque, com o nome da moeda mais discreto ao lado. */
+function valor(divine, tag = 'span') {
+  const [, n, moeda] = dinheiro(divine).match(/^(.*) (\S+)$/);
+  return el(tag, 'total', n, ' ', el('span', 'moeda', moeda));
+}
+
 const preco = (l) => ITENS[l.nome];
 const total = (l) => preco(l) * l.qtd;
 const rotulo = (l) => (l.qtd > 1 ? `${l.qtd}x ${l.nome}` : l.nome);
@@ -144,9 +151,21 @@ function linhaDaLista(l, lugar) {
   else if (temPreco && conta(l)) texto.append(el('div', 'conta', conta(l)));
   const li = el('li', l.duvida ? 'duvida' : '', el('div', 'item',
     el('span', 'lugar', lugar ? t('lugar', lugar) : ''), figura(l.nome), texto,
-    el('span', temPreco ? 'total' : 'total nada', temPreco ? dinheiro(total(l)) : t('semPreco')), botaoCorrigir(l)));
+    temPreco ? valor(total(l)) : el('span', 'total nada', t('semPreco')), botaoCorrigir(l)));
   if (editando === l) li.append(formulario(l));
   return li;
+}
+
+/** Arte original da runa, aberta direto do poe2db. Sem internet, o quadro fica só com o texto. */
+function figuraRuna(runa) {
+  const img = el('img', 'runa-figura');
+  img.alt = '';
+  img.width = img.height = 88;
+  img.referrerPolicy = 'no-referrer';
+  img.onerror = () => img.remove();
+  const nome = runa.replace(' Rune', '');
+  img.src = `https://cdn.poe2db.tw/image/Art/2DArt/UIImages/InGame/Expedition/Remnant/Remnant${nome === 'Opulent' ? '' : 'Rare'}Rune${nome}.webp`;
+  return img;
 }
 
 /** Qual das runas destacadas neste print vale mais passar adiante, e com qual recompensa ela vem. */
@@ -155,14 +174,14 @@ function melhorRuna() {
   if (!comRuna.length) return null; // Nenhum destaque lido: não inventa.
   const runa = MELHORES_RUNAS.find((r) => comRuna.some((l) => l.passa === r));
   if (!runa) return el('div', 'passar', el('p', 'rotulo', t('runaTitulo')), el('p', '', t('runaNenhuma')));
-  const valor = (l) => (l.nome && preco(l) != null ? total(l) : -1);
-  const vem = comRuna.filter((l) => l.passa === runa).sort((a, b) => valor(b) - valor(a)).map((l) => (l.nome ? rotulo(l) : l.lido));
-  return el('div', 'passar',
+  const vale = (l) => (l.nome && preco(l) != null ? total(l) : -1);
+  const vem = comRuna.filter((l) => l.passa === runa).sort((a, b) => vale(b) - vale(a)).map((l) => (l.nome ? rotulo(l) : l.lido));
+  return el('div', 'passar com-figura', figuraRuna(runa), el('div', '',
     el('p', 'rotulo', t('runaTitulo')),
     el('h3', '', runa),
     el('p', '', t('runaEfeito')[runa]),
     el('p', '', t('runaVem'), el('strong', '', vem.join(', '))),
-    el('p', 'nota', t('runaFonte')));
+    el('p', 'nota', t('runaFonte'))));
 }
 
 function desenhar() {
@@ -176,7 +195,7 @@ function desenhar() {
     const emChaos = total(m) >= 1 ? `${numero(total(m) * PRECOS.chaosPorDivine)} Chaos` : null;
     partes.push(el('div', 'melhor', fruta(),
       el('p', 'rotulo', semPreco.length || perdidas.length ? t('melhorComPreco') : t('melhorDeTodas')),
-      el('div', 'quem', figura(m.nome), el('h2', '', rotulo(m))), el('p', 'total', dinheiro(total(m))),
+      el('div', 'quem', figura(m.nome), el('h2', '', rotulo(m))), valor(total(m), 'p'),
       el('p', 'conta', [conta(m), emChaos].filter(Boolean).join(' · ')), confira(m), botaoCorrigir(m)));
     if (editando === m) partes.push(formulario(m));
   }
@@ -254,7 +273,7 @@ function mostrarPrecos() {
 function mostrarMelhores() {
   const dez = Object.entries(ITENS).filter(([, p]) => p != null).sort((a, b) => b[1] - a[1]).slice(0, 10);
   $('dez').replaceChildren(...dez.map(([nome, p], i) => el('li', '',
-    el('span', 'lugar', t('lugar', i + 1)), figura(nome), el('span', 'nome', nome), el('span', 'total', dinheiro(p)))));
+    el('span', 'lugar', t('lugar', i + 1)), figura(nome), el('span', 'nome', nome), valor(p))));
 }
 
 let ultimo = null;
