@@ -319,17 +319,16 @@ function mostrarMelhores() {
 
 /** Rumores agrupados pela nota, e as grandes expedições em ordem. */
 function mostrarRumores() {
-  const antes = (r) => el('span', 'antes', t('notaAntes', r.antes));
   const notas = [...new Set(RUMORES.map((r) => r.nota))];
   $('rumores').replaceChildren(...notas.map((nota) => el('div', `faixa nota-${nota}`, el('h3', '', nota),
     el('ul', '', ...RUMORES.filter((r) => r.nota === nota).map((r) => el('li', r.tipo,
       el('strong', '', r.rumor), el('span', 'mapa', r.mapa), el('p', '', r[idioma][0]),
-      el('p', 'pe', el('span', 'tipo', t('tipos')[r.tipo] + (r.waystone ? ` · Waystone ${r.waystone}+` : '')), antes(r))))))));
+      el('p', 'pe', el('span', 'tipo', t('tipos')[r.tipo] + (r.waystone ? ` · Waystone ${r.waystone}+` : '')))))))));
   $('grandes').replaceChildren(...RUMORES.filter((r) => r.tipo === 'grande').map((r, i) => el('li', `nota-${r.nota}`,
     el('span', 'lugar', t('lugar', i + 1)),
     el('div', '', el('strong', '', r.mapa), el('span', 'mapa', r.rumor)),
     el('p', '', `${r[idioma][0]} `, el('span', 'dica', r[idioma][1])),
-    antes(r), el('b', 'selo', r.nota))));
+    el('b', 'selo', r.nota))));
 }
 
 /** Drops de cada chefe, do mais caro para o mais barato. Primeiro o chefe com o drop mais valioso. */

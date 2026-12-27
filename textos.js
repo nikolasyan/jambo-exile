@@ -22,9 +22,8 @@ window.TEXTOS = {
     alvoHoje: (preco) => `Hoje ela vale ${preco}.`,
     grandesNota: 'Todos pedem Waystone Tier 6 ou maior. Olhe também o modificador da região: o melhor é o que garante de 5 a 8 espaços de runa em todos os Remnants.',
     tipos: { grande: 'Grande expedição', chefe: 'Chefe', unico: 'Mapa único' },
-    notaAntes: (nota) => `Na 0.5: ${nota}`,
-    logFonte: 'Ranking sugerido por jogadores, não é oficial. Nota principal:',
-    logFonteAntes: 'Nota antiga, só para comparar:',
+    logFonte: 'Ranking sugerido por jogadores para a versão 1.0, não é oficial. Fontes:',
+    logFonteGuia: 'guia de logbooks',
 
     titulo: 'Qual recompensa vale mais?',
     convite: 'Cole aqui o print da tela',
@@ -118,9 +117,8 @@ window.TEXTOS = {
     alvoHoje: (preco) => `Today it is worth ${preco}.`,
     grandesNota: 'All of them need a Tier 6 Waystone or higher. Check the region modifier too: the best one guarantees 5 to 8 rune slots on every Remnant.',
     tipos: { grande: 'Grand Expedition', chefe: 'Boss', unico: 'Unique map' },
-    notaAntes: (nota) => `In 0.5: ${nota}`,
-    logFonte: 'Ranking suggested by players, not official. Main rating:',
-    logFonteAntes: 'Older rating, for comparison only:',
+    logFonte: 'Ranking suggested by players for version 1.0, not official. Sources:',
+    logFonteGuia: 'logbook guide',
 
     titulo: 'Which reward is worth the most?',
     convite: 'Paste a screenshot of',
