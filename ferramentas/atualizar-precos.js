@@ -16,7 +16,7 @@ const TIPOS_UNICOS = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'Un
 const RECOMPENSAS = require('./recompensas.json');
 globalThis.window = {};
 require('../chefes.js');
-const DROPS = [...new Set(window.CHEFES.flatMap((c) => [...Object.keys(c.drops), ...(c.alvo ? [c.alvo] : [])]))];
+const DROPS = [...new Set(window.CHEFES.flatMap((c) => [...c.drops, ...(c.alvo ? [c.alvo] : [])]))];
 const DESTINO = path.join(__dirname, '..', 'precos.js');
 
 async function baixar(caminho) {

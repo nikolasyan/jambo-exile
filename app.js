@@ -334,13 +334,13 @@ function mostrarRumores() {
 /** Drops de cada chefe, do mais caro para o mais barato. Primeiro o chefe com o drop mais valioso. */
 function mostrarChefes() {
   const DROPS = PRECOS?.drops ?? {};
-  const chefes = CHEFES.map((c) => ({ ...c, lista: Object.entries(c.drops).sort(([a], [b]) => (DROPS[b] ?? -1) - (DROPS[a] ?? -1)) }))
-    .sort((a, b) => (DROPS[b.lista[0][0]] ?? -1) - (DROPS[a.lista[0][0]] ?? -1));
+  const chefes = CHEFES.map((c) => ({ ...c, lista: [...c.drops].sort((a, b) => (DROPS[b] ?? -1) - (DROPS[a] ?? -1)) }))
+    .sort((a, b) => (DROPS[b.lista[0]] ?? -1) - (DROPS[a.lista[0]] ?? -1));
   $('chefes').replaceChildren(...chefes.map((c) => el('article', '',
     el('h2', '', c.nome), el('p', 'mapa', c.onde),
     el('p', '', c[idioma], DROPS[c.alvo] ? ` ${t('alvoHoje', dinheiro(DROPS[c.alvo]))}` : null),
-    el('ul', '', ...c.lista.slice(0, 6).map(([nome, chance]) => el('li', '', figura(nome),
-      el('div', '', el('div', 'nome', nome), chance ? el('div', 'antes', t('chance', chance, c.chanceDe)) : null),
+    el('ul', '', ...c.lista.slice(0, 6).map((nome) => el('li', '', figura(nome),
+      el('div', 'nome', nome),
       DROPS[nome] != null ? valor(DROPS[nome]) : el('span', 'antes', t('semPreco'))))))));
 }
 
