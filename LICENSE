@@ -13,6 +13,8 @@ Esta licença não vale para:
   e fazer fork de um repositório público dentro do próprio GitHub;
 - as fontes usadas pelo site, que seguem as licenças dos seus autores (estão
   em fontes/);
+- o leitor de texto Tesseract, que segue a licença Apache 2.0 (está em
+  leitor/);
 - os nomes, imagens e dados de Path of Exile 2, que pertencem à Grinding Gear
   Games, e os preços, que vêm do poe.ninja.
 

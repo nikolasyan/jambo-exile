@@ -6,13 +6,13 @@ Site pessoal para usar jogando Path of Exile 2 (liga Conquerors of Wraeclast). V
 
 Projeto de fã, sem ligação com a Grinding Gear Games.
 
-> Em construção: o visual está pronto, com preços reais e as 10 melhores recompensas na página inicial. Falta a leitura do print. Para ver no computador, abra o `index.html` no navegador.
+> Para testar no computador, sirva a pasta com qualquer servidor local. Abrindo o `index.html` com dois cliques, tudo funciona menos a leitura do print, que o navegador bloqueia.
 
-## Como vai funcionar
+## Como funciona
 
 1. Colar o print com Ctrl+V no computador.
-2. Ajustar, se precisar, um retângulo em volta da lista.
-3. O site lê o texto no próprio navegador e corrige erros comparando com os nomes reais ("Divlne Orb" vira "Divine Orb").
+2. O site acha a lista sozinho, mesmo num print da tela inteira (`leitura.js`).
+3. Ele lê o texto no próprio navegador, com o Tesseract (`leitor/`), e reconhece as runas (`modelos.js`). A sequência de runas de cada recompensa é conhecida, então uma leitura confere a outra. Se discordarem, a linha sai marcada com "confira".
 4. Ele calcula quantidade × preço e mostra a lista ordenada.
 
 ## O que o resultado mostra
@@ -55,12 +55,12 @@ Lista de nomes: [All Runeshape Combinations](https://pathofexile2.th.gl/guides/a
 
 ## Pronto quando
 
-- [ ] Ctrl+V de um print mostra a lista ordenada em poucos segundos.
-- [ ] Em pelo menos 5 prints reais, a melhor recompensa está certa.
-- [ ] `3x Exalted Orb` conta como três unidades.
-- [ ] Item sem preço ou leitura duvidosa aparece marcado.
+- [x] Ctrl+V de um print mostra a lista ordenada em poucos segundos.
+- [x] Em pelo menos 5 prints reais, a melhor recompensa está certa.
+- [x] `3x Exalted Orb` conta como três unidades.
+- [x] Item sem preço ou leitura duvidosa aparece marcado.
 - [ ] Os preços se atualizam sozinhos e o site mostra a hora.
-- [ ] O custo mensal é zero.
+- [x] O custo mensal é zero.
 
 ## Licença
 

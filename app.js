@@ -12,14 +12,14 @@ const IMAGENS = PRECOS?.imagens ?? {};
 const MELHORES_RUNAS = ['Opulent Rune', 'Power Rune', 'Death Rune', 'Bond Rune', 'Oath Rune', 'Soul Rune', 'Time Rune'];
 
 // Linhas de mentira para mostrar a tela de resultado. Os preços são os reais.
-// `passa` é a runa que o jogo destaca em cada combinação. No print real ela tem que ser lida da imagem:
-// não dá para deduzir pelo nome, porque a posição destacada é sorteada em cada Remnant.
+// `passam` são as runas com borda dourada. No print real elas são lidas da imagem: não dá para deduzir
+// pelo nome, porque a posição dourada é sorteada em cada Remnant.
 const EXEMPLO = [
-  { lido: '3x Exalted Orb', nome: 'Exalted Orb', qtd: 3, passa: 'Moon Rune' },
+  { lido: '3x Exalted Orb', nome: 'Exalted Orb', qtd: 3, passam: ['Moon Rune'] },
   { lido: 'Skyfall (Level 20)', nome: 'Skyfall (Level 20)', qtd: 1 },
-  { lido: 'Perfect Exalted Orb', nome: 'Perfect Exalted Orb', qtd: 1, passa: 'Life Rune' },
-  { lido: 'Char ing Rune', nome: 'Charging Rune', qtd: 1, duvida: true, passa: 'Sky Rune' },
-  { lido: "Uhtred's Saga", nome: "Uhtred's Saga", qtd: 1, passa: 'Time Rune' },
+  { lido: 'Perfect Exalted Orb', nome: 'Perfect Exalted Orb', qtd: 1, passam: ['Life Rune'] },
+  { lido: 'Char ing Rune', nome: 'Charging Rune', qtd: 1, duvida: true, passam: ['Sky Rune'] },
+  { lido: "Uhtred's Saga", nome: "Uhtred's Saga", qtd: 1, passam: ['Time Rune'] },
   { lido: '10x Chaos Orb', nome: 'Chaos Orb', qtd: 10 },
   { lido: 'Unique Belt', nome: 'Unique Belt', qtd: 1 },
   { lido: '2x Bla ng F ux', nome: null, qtd: 2 },
@@ -205,12 +205,14 @@ function figuraRuna(runa) {
 
 /** Qual das runas destacadas neste print vale mais passar adiante, e com qual recompensa ela vem. */
 function melhorRuna() {
-  const comRuna = linhas.filter((l) => l.passa);
-  if (!comRuna.length) return null; // Nenhum destaque lido: não inventa.
-  const runa = MELHORES_RUNAS.find((r) => comRuna.some((l) => l.passa === r));
+  const lidas = linhas.filter((l) => l.passam);
+  if (!lidas.length) return null; // Nenhuma runa lida: não inventa.
+  const comRuna = lidas.filter((l) => l.passam.length);
+  if (!comRuna.length) return el('div', 'passar', el('p', 'rotulo', t('runaTitulo')), el('p', '', t('runaSemBorda')));
+  const runa = MELHORES_RUNAS.find((r) => comRuna.some((l) => l.passam.includes(r)));
   if (!runa) return el('div', 'passar', el('p', 'rotulo', t('runaTitulo')), el('p', '', t('runaNenhuma')));
   const vale = (l) => (l.nome && preco(l) != null ? total(l) : -1);
-  const vem = comRuna.filter((l) => l.passa === runa).sort((a, b) => vale(b) - vale(a)).map((l) => (l.nome ? rotulo(l) : l.lido));
+  const vem = comRuna.filter((l) => l.passam.includes(runa)).sort((a, b) => vale(b) - vale(a)).map((l) => (l.nome ? rotulo(l) : l.lido));
   return el('div', 'passar com-figura', figuraRuna(runa), el('div', '',
     el('p', 'rotulo', t('runaTitulo')),
     el('h3', '', runa),
@@ -229,7 +231,7 @@ function desenhar() {
     const m = comPreco[0];
     const emChaos = total(m) >= 1 ? `${numero(total(m) * PRECOS.chaosPorDivine)} Chaos` : null;
     partes.push(el('div', 'melhor', fruta(),
-      el('p', 'rotulo', semPreco.length || perdidas.length ? t('melhorComPreco') : t('melhorDeTodas')),
+      el('p', 'rotulo', semPreco.length || perdidas.length || cortada ? t('melhorComPreco') : t('melhorDeTodas')),
       el('div', 'quem', figura(m.nome), el('h2', '', rotulo(m))), valor(total(m), 'p'),
       el('p', 'conta', [conta(m), emChaos].filter(Boolean).join(' · ')), confira(m), botaoCorrigir(m)));
     if (editando === m) partes.push(formulario(m));
@@ -244,8 +246,9 @@ function desenhar() {
       el('h3', '', t('perdidas', perdidas.length)),
       el('p', '', t('perdidasNota')),
       el('ul', 'lista', ...perdidas.map((l) => el('li', '',
-        ...(editando === l ? [formulario(l)] : [el('code', '', l.lido), botao(t('corrigir'), 'lapis', () => abrir(l))]))))));
+        ...(editando === l ? [formulario(l)] : [el('code', '', l.lido || t('semTexto')), botao(t('corrigir'), 'lapis', () => abrir(l))]))))));
   }
+  if (cortada) partes.push(el('div', 'grupo perdidas', el('h3', '', t('cortada')), el('p', '', t('cortadaNota'))));
   if (semPreco.length) {
     partes.push(el('div', 'grupo', el('h3', '', t('semPrecoTitulo')),
       el('p', '', t('semPrecoNota')),
@@ -273,6 +276,7 @@ function verExemplo() {
   tela = 'exemplo';
   ultimo = null;
   linhas = EXEMPLO.map((l) => ({ ...l }));
+  cortada = false;
   editando = null;
   $('print').replaceChildren(el('div', 'falso', el('h3', '', 'Runeshape Combinations'),
     el('ul', '', ...linhas.map((l) => el('li', '', l.nome ? rotulo(l) : '2x Blazing Flux')))));
@@ -285,8 +289,10 @@ function desenharMesa() {
   $('notaPrint').textContent = tela === 'exemplo' ? t('notaExemplo') : '';
   if (tela === 'exemplo') { desenhar(); return; }
   $('print').querySelector('img').alt = t('printAlt');
+  if (estado === 'pronto') { desenhar(); return; }
   // Nunca mostrar um resultado inventado: sem leitura, sem lista.
-  $('resultado').replaceChildren(el('div', 'grupo', el('h3', '', t('semLeitura')), el('p', '', t('semLeituraNota'))));
+  $('resultado').replaceChildren(el('div', `grupo ${estado === 'lendo' ? 'lendo' : 'perdidas'}`,
+    el('h3', '', t(estado)), el('p', '', t(`${estado}Nota`))));
 }
 
 /** Liga e hora dos preços, no topo. Passou de 3 horas, avisa que estão antigos. */
@@ -374,6 +380,8 @@ function mostrarPagina() {
 window.addEventListener('hashchange', mostrarPagina);
 
 let ultimo = null;
+let cortada = false; // A lista do jogo continua para fora do print.
+let estado = 'lendo'; // Do print colado: lendo, pronto, semLista, semMotor ou semMotorLocal.
 /** Recebe um print a qualquer momento. O que está na tela só sai depois que a imagem nova abre. */
 function receber(arquivo) {
   if (location.hash === '#logbooks') { location.hash = '#precos'; mostrarPagina(); } // O print é sempre da parte de preços.
@@ -395,13 +403,83 @@ function receber(arquivo) {
   img.src = endereco;
 }
 
-function mostrarPrint(img) {
+async function mostrarPrint(img) {
   mostrarMesa();
   tela = 'print';
   linhas = [];
+  cortada = false;
   editando = null;
   $('print').replaceChildren(img);
-  desenharMesa();
+  const mudar = (novo) => { estado = novo; desenharMesa(); };
+  mudar('lendo');
+  let lido;
+  try {
+    lido = await lerPrint(img, () => ultimo === img);
+  } catch (e) {
+    console.error(e);
+    if (ultimo === img) mudar(location.protocol === 'file:' ? 'semMotorLocal' : 'semMotor');
+    return;
+  }
+  if (ultimo !== img) return; // Outro print entrou enquanto este era lido.
+  if (!lido) { mudar('semLista'); return; }
+  linhas = lido.linhas;
+  cortada = lido.cortada;
+  mudar('pronto');
+}
+
+/** O leitor de texto (Tesseract) fica na pasta leitor/ e roda neste computador. São uns 7 MB, só na primeira vez. */
+let motor = null;
+function ligarMotor() {
+  motor ??= (async () => {
+    await new Promise((certo, erro) => {
+      const s = el('script');
+      s.src = 'leitor/tesseract.min.js';
+      s.onload = certo;
+      s.onerror = () => erro(new Error('leitor/tesseract.min.js não abriu'));
+      document.head.append(s);
+    });
+    const pasta = new URL('leitor', document.baseURI).href;
+    const w = await Tesseract.createWorker('eng', 1, { workerPath: `${pasta}/worker.min.js`, corePath: pasta, langPath: pasta });
+    // 7 = uma linha só de texto por vez.
+    await w.setParameters({ tessedit_pageseg_mode: '7', user_defined_dpi: '150' });
+    return w;
+  })();
+  motor.catch(() => { motor = null; }); // Falhou agora, tenta de novo no próximo print.
+  return motor;
+}
+
+/** Devolve as linhas do print, ou null se a lista não estiver nele. */
+async function lerPrint(img, aindaVale) {
+  const tela = el('canvas');
+  tela.width = img.naturalWidth;
+  tela.height = img.naturalHeight;
+  const c = tela.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0);
+  const pontos = c.getImageData(0, 0, tela.width, tela.height);
+  const pronto = ligarMotor();
+  pronto.catch(() => {}); // O erro é tratado no await lá embaixo.
+  await new Promise((r) => setTimeout(r, 30)); // Deixa o "lendo" aparecer antes da conta pesada.
+  const achado = LEITURA.analisar(pontos);
+  if (!achado) return null;
+  const w = await pronto;
+  const linhas = [];
+  for (const l of achado.linhas) {
+    if (!aindaVale()) return null;
+    if (l.cortada) continue;
+    if (l.falhou) { linhas.push({ lido: '', nome: null, qtd: 1 }); continue; }
+    const letras = LEITURA.recortarTexto(pontos, l.texto, achado.s);
+    let lido = '';
+    if (letras) {
+      const q = el('canvas');
+      q.width = letras.width;
+      q.height = letras.height;
+      q.getContext('2d').putImageData(new ImageData(letras.data, letras.width, letras.height), 0, 0);
+      lido = (await w.recognize(q)).data.text.trim();
+    }
+    const { nome, qtd, duvida, passam } = LEITURA.decidir(l, lido);
+    linhas.push({ lido, nome, qtd, duvida, passam });
+  }
+  return { linhas, cortada: achado.linhas.some((l) => l.cortada) };
 }
 
 document.addEventListener('paste', (ev) => {
@@ -460,3 +538,6 @@ $('nomes').append(...Object.keys(ITENS).map((n) => { const o = el('option'); o.v
   svg.append(p);
   $('roda').append(svg);
 });
+
+// Deixa o leitor de texto pronto antes do primeiro print. Se falhar, o aviso aparece só quando alguém colar um.
+if (location.protocol !== 'file:') setTimeout(() => ligarMotor().catch(() => {}), 1500);
