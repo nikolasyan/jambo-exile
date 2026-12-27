@@ -139,6 +139,15 @@ kbd {
 #grandes .dica { color: var(--texto-2); }
 .selo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--cor); box-shadow: inset 0 0 0 2px var(--cor); font: 800 20px Outfit, sans-serif; }
 
+#chefes { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 16px; margin-top: 14px; }
+#chefes article { padding: 20px 22px 10px; border-radius: 16px; background: var(--painel); }
+#chefes h2 { font-size: 22px; }
+#chefes .mapa { margin: 4px 0 10px; font-size: 14px; }
+#chefes ul { margin-top: 10px; }
+#chefes li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 58px; padding: 6px 0; border-top: 1px solid var(--linha-fraca); }
+#chefes .nome { font-weight: 700; }
+#chefes .total { font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 /* Imagem dos itens */
 .figura { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--alto); }
 .figura:empty { background: none; box-shadow: inset 0 0 0 1px var(--linha); }
@@ -232,6 +241,7 @@ kbd {
   #grandes li { grid-template-columns: 38px minmax(0, 1fr) auto; }
   #grandes p { grid-column: 2 / -1; grid-row: 2; }
   #grandes .antes { display: none; }
+  #chefes { grid-template-columns: minmax(0, 1fr); }
   .melhor { padding-right: 140px; }
   .melhor svg { right: 12px; width: 120px; height: 91px; }
 }

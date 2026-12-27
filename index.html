@@ -97,6 +97,7 @@
     <div class="abas" role="tablist" data-t-nome="abas" aria-label="Listas">
       <button type="button" role="tab" id="abaRumores" aria-controls="listaRumores" aria-selected="true" data-t="rumores">Melhores rumores</button>
       <button type="button" role="tab" id="abaGrandes" aria-controls="listaGrandes" aria-selected="false" tabindex="-1" data-t="grandes">Melhores mapas de grande expedição</button>
+      <button type="button" role="tab" id="abaChefes" aria-controls="listaChefes" aria-selected="false" tabindex="-1" data-t="chefes">Melhores drops dos chefes</button>
     </div>
     <section role="tabpanel" id="listaRumores" aria-labelledby="abaRumores">
       <div id="rumores"></div>
@@ -105,7 +106,11 @@
       <p class="nota" data-t="grandesNota">Todos pedem Waystone Tier 6 ou maior.</p>
       <ol id="grandes"></ol>
     </section>
-    <p class="nota"><span data-t="logFonte">Ranking sugerido por jogadores, não é oficial. Nota principal:</span> <a href="https://conquestcapped.com/guides/path-of-exile-2/expedition-tier-list/">ConquestCapped, 1.0</a>. <span data-t="logFonteAntes">Nota antiga:</span> <a href="https://docs.google.com/spreadsheets/d/14FFZPebLxeWIBGlbD-zKCxIy33lkOWpILO5JleVBnUw">0.5</a>.</p>
+    <section role="tabpanel" id="listaChefes" aria-labelledby="abaChefes" hidden>
+      <p class="nota" data-t="chefesNota">Do drop mais caro para o mais barato.</p>
+      <div id="chefes"></div>
+    </section>
+    <p class="nota" id="fonteRumores"><span data-t="logFonte">Ranking sugerido por jogadores, não é oficial. Nota principal:</span> <a href="https://conquestcapped.com/guides/path-of-exile-2/expedition-tier-list/">ConquestCapped, 1.0</a>. <span data-t="logFonteAntes">Nota antiga:</span> <a href="https://docs.google.com/spreadsheets/d/14FFZPebLxeWIBGlbD-zKCxIy33lkOWpILO5JleVBnUw">0.5</a>.</p>
   </main>
 
   <footer><span data-t="rodape">Projeto de fã, sem ligação com a Grinding Gear Games. Preços do</span> <a href="https://poe.ninja">poe.ninja</a>.</footer>
@@ -114,6 +119,7 @@
   <script src="textos.js"></script>
   <script src="precos.js"></script>
   <script src="rumores.js"></script>
+  <script src="chefes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -19,6 +19,7 @@ Projeto de fã, sem ligação com a Grinding Gear Games.
 - Nome, quantidade, preço unitário e total em Chaos (em Divine a partir de 1 Divine).
 - A melhor runa para passar adiante na expedição, entre as que o jogo destaca no print. A ordem é opinião de jogadores e fica em `MELHORES_RUNAS`, no `app.js`.
 - Parte "Rumores e logbooks": ranking dos 20 rumores e dos 11 mapas de grande expedição. As notas são opinião de jogadores; as fontes e a ordem ficam em `rumores.js`.
+- Na mesma parte, os melhores drops de cada chefe da Expedition, ordenados pelo preço. A lista fica em `chefes.js`.
 - "Sem preço" quando o item não tem mercado. Nunca um valor inventado.
 - "Confira" quando a leitura ficou em dúvida, com correção à mão.
 - As linhas que não foram reconhecidas.

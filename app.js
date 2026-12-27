@@ -326,6 +326,19 @@ function mostrarRumores() {
     antes(r), el('b', 'selo', r.nota))));
 }
 
+/** Drops de cada chefe, do mais caro para o mais barato. Primeiro o chefe com o drop mais valioso. */
+function mostrarChefes() {
+  const DROPS = PRECOS?.drops ?? {};
+  const chefes = CHEFES.map((c) => ({ ...c, lista: Object.entries(c.drops).sort(([a], [b]) => (DROPS[b] ?? -1) - (DROPS[a] ?? -1)) }))
+    .sort((a, b) => (DROPS[b.lista[0][0]] ?? -1) - (DROPS[a.lista[0][0]] ?? -1));
+  $('chefes').replaceChildren(...chefes.map((c) => el('article', '',
+    el('h2', '', c.nome), el('p', 'mapa', c.onde),
+    el('p', '', c[idioma], DROPS[c.alvo] ? ` ${t('alvoHoje', dinheiro(DROPS[c.alvo]))}` : null),
+    el('ul', '', ...c.lista.slice(0, 6).map(([nome, chance]) => el('li', '', figura(nome),
+      el('div', '', el('div', 'nome', nome), chance ? el('div', 'antes', t('chance', chance, c.chanceDe)) : null),
+      DROPS[nome] != null ? valor(DROPS[nome]) : el('span', 'antes', t('semPreco'))))))));
+}
+
 /** Mostra uma lista da página de logbooks por vez. */
 const abas = [...document.querySelectorAll('.abas button')];
 function abrirAba(aba) {
@@ -334,6 +347,7 @@ function abrirAba(aba) {
     b.tabIndex = b === aba ? 0 : -1;
     $(b.getAttribute('aria-controls')).hidden = b !== aba;
   }
+  $('fonteRumores').hidden = aba.id === 'abaChefes'; // As notas são só dos rumores e mapas.
 }
 abas.forEach((b, i) => {
   b.addEventListener('click', () => abrirAba(b));
@@ -416,6 +430,7 @@ function usarIdioma(novo) {
   mostrarPrecos();
   mostrarMelhores();
   mostrarRumores();
+  mostrarChefes();
   if (tela === 'inicio') return;
   const digitado = [...document.querySelectorAll('.editar input')].map((i) => i.value);
   desenharMesa();
