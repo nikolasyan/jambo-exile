@@ -4,7 +4,7 @@ Site pessoal para usar jogando Path of Exile 2 (liga Conquerors of Wraeclast). V
 
 Projeto de fã, sem ligação com a Grinding Gear Games.
 
-> Em construção: ainda não há código.
+> Em construção: o visual está pronto, com um exemplo de preços parados. Faltam a leitura do print e os preços automáticos. Para ver, abra o `index.html` no navegador.
 
 ## Como vai funcionar
 

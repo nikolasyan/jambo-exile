@@ -1,0 +1,158 @@
+@font-face { font-family: Outfit; font-weight: 700; src: url(fontes/outfit-700.ttf); font-display: swap; }
+@font-face { font-family: Outfit; font-weight: 800; src: url(fontes/outfit-800.ttf); font-display: swap; }
+@font-face { font-family: "Nunito Sans"; font-weight: 400; src: url(fontes/nunito-sans-400.ttf); font-display: swap; }
+@font-face { font-family: "Nunito Sans"; font-weight: 700; src: url(fontes/nunito-sans-700.ttf); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url(fontes/jetbrains-mono-500.ttf); font-display: swap; }
+
+/* Mesmas cores do Jambo Talk e do tema escuro do Sticker Maker.
+   Nada de cinza neutro: os tons escuros são ameixa. */
+:root {
+  --fundo: #060305;
+  --painel: #150c10;
+  --alto: #1e1116;
+  --linha: #3a2830;
+  --linha-fraca: #2a1720;
+  --texto: #fff2ef;
+  --texto-2: #cdb8be;
+  --texto-3: #b39aa2;
+  --jambo: #ce1f4d;
+  --jambo-fundo: #a3122e;
+  --rosa: #ff5c7c;
+  --rosa-claro: #ff9ba8;
+  --sobre-rosa: #2a0710;
+  --folha: #4fd98e;
+  --alerta: #e8a94a;
+  --alerta-fundo: #3d2a0c;
+  --numero: "JetBrains Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+  background: var(--fundo); color: var(--texto);
+  font: 400 16px/1.5 "Nunito Sans", system-ui, sans-serif;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: Outfit, sans-serif; line-height: 1.15; text-wrap: balance; }
+a { color: var(--rosa-claro); }
+:focus-visible { outline: 3px solid var(--rosa); outline-offset: 3px; }
+
+.topo, main, footer { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 76px; }
+.marca { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 700 22px Outfit, sans-serif; }
+.marca svg { width: 53px; height: 40px; }
+.marca b { font-weight: 800; color: var(--rosa); }
+.precos { color: var(--texto-3); font-size: 14px; text-align: right; }
+.precos strong { color: var(--texto-2); }
+
+main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-bottom: 32px; }
+footer { padding-block: 20px; color: var(--texto-3); font-size: 13px; }
+
+.botao {
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--rosa); color: var(--sobre-rosa); font: 700 15px "Nunito Sans", sans-serif;
+}
+.botao:hover { background: var(--rosa-claro); }
+.botao.fraco { background: transparent; color: var(--rosa-claro); box-shadow: inset 0 0 0 1px var(--linha); }
+.botao.fraco:hover { background: var(--alto); }
+.nota { color: var(--texto-3); font-size: 14px; }
+
+.aviso { padding: 14px 18px; border-radius: 12px; background: var(--alerta-fundo); color: #ffe2b0; }
+
+/* Início: a área de colar, com as runas em volta do jambo */
+.inicio { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.inicio > .nota { text-align: center; }
+.area {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 40px 24px; text-align: center;
+  background: var(--painel); border: 2px dashed #4a2a35; border-radius: 26px;
+}
+.area h1 { font-size: 42px; font-weight: 800; }
+.area > p { color: var(--texto-2); font-size: 18px; }
+.area.solta { border-color: var(--rosa); background: var(--alto); }
+.roda { position: relative; width: 260px; height: 260px; margin-bottom: 8px; }
+.roda .fruta { position: absolute; left: 48px; top: 68px; width: 164px; height: 124px; }
+.roda .runa {
+  position: absolute; left: 114px; top: 114px; width: 32px; height: 32px;
+  fill: none; stroke: #6b4653; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  transition: stroke .25s; transition-delay: calc(var(--i) * 45ms);
+}
+.area:hover .runa, .area.solta .runa { stroke: var(--rosa-claro); }
+.teclas { display: flex; align-items: center; gap: 8px; margin: 8px 0 !important; }
+kbd {
+  min-width: 58px; padding: 10px 14px; border-radius: 12px; background: var(--alto);
+  border: 1px solid var(--linha); border-bottom-width: 4px; color: var(--texto); font: 500 18px var(--numero);
+}
+.outros { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+/* Mesa: print de um lado, resultado do outro */
+.mesa { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
+.lado { display: flex; flex-direction: column; gap: 12px; }
+.cabeca { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.cabeca h2 { font-size: 20px; }
+.trocar { color: var(--texto-3); font-size: 14px; }
+.trocar kbd { min-width: 0; padding: 3px 8px; border-radius: 8px; border-bottom-width: 2px; font-size: 13px; }
+.print { overflow: hidden; border-radius: 16px; border: 1px solid var(--linha); background: var(--painel); }
+.print img { display: block; width: 100%; height: auto; }
+
+/* Print de mentira, usado só no exemplo */
+.falso { padding: 26px 22px; font-family: Georgia, serif; color: #d9c9a8; background: #0e0c0a; }
+.falso h3 { margin-bottom: 18px; font: 400 18px Georgia, serif; text-align: center; color: #e9dcc0; }
+.falso ul { list-style: none; margin: 0; padding: 12px 16px; outline: 2px solid var(--rosa); outline-offset: 2px; border-radius: 4px; }
+.falso li { padding: 7px 0; border-bottom: 1px solid #2b251c; }
+.falso li:last-child { border: 0; }
+
+.resultado { display: flex; flex-direction: column; gap: 18px; }
+.melhor {
+  position: relative; overflow: hidden; padding: 26px 250px 28px 28px; border-radius: 26px;
+  background: var(--jambo-fundo); color: var(--texto);
+}
+.melhor svg { --sombra: #6f0a1e; position: absolute; right: 24px; top: 28px; width: 214px; height: 162px; }
+.melhor .rotulo { font-weight: 700; color: #ffd0d6; }
+.melhor h2 { margin: 4px 0 14px; font-size: 34px; font-weight: 800; overflow-wrap: anywhere; }
+.melhor .total { font: 500 30px/1.2 var(--numero); }
+.melhor .conta { margin-top: 4px; color: #ffd0d6; font-size: 15px; }
+.melhor .confira { margin-top: 8px; color: #ffe2b0; }
+.melhor .lapis { margin: 12px 0 0 -12px; color: var(--texto); }
+.melhor .lapis:hover { background: #7d0c22; }
+
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista > li { border-bottom: 1px solid var(--linha-fraca); }
+.lista > li:last-child { border: 0; }
+.item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; }
+.item .lugar { color: var(--texto-3); font: 500 15px var(--numero); }
+.item .nome { font-weight: 700; overflow-wrap: anywhere; }
+.item .conta { color: var(--texto-3); font-size: 14px; }
+.item .total { font: 500 17px var(--numero); text-align: right; white-space: nowrap; }
+.item .total.nada { color: var(--texto-3); font: 400 15px "Nunito Sans", sans-serif; }
+.confira { color: var(--alerta); font-size: 14px; font-weight: 700; }
+.lapis { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--rosa-claro); font: 700 14px "Nunito Sans", sans-serif; cursor: pointer; }
+.lapis:hover { background: var(--alto); }
+.duvida .lapis { background: var(--alerta-fundo); color: #ffd592; }
+
+.editar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 14px; padding: 16px; border-radius: 16px; background: var(--alto); }
+.editar label { display: grid; gap: 4px; color: var(--texto-2); font-size: 14px; }
+.editar label:first-child { flex: 1; min-width: 200px; }
+.editar input { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #7a5563; background: var(--fundo); color: var(--texto); font: 400 16px "Nunito Sans", sans-serif; }
+.editar input[type=number] { width: 84px; font-family: var(--numero); }
+.editar .erro { flex-basis: 100%; color: var(--rosa-claro); font-size: 14px; }
+
+.grupo h3 { margin-bottom: 4px; font-size: 17px; }
+.grupo p { color: var(--texto-3); font-size: 14px; }
+.perdidas { padding: 16px 18px 8px; border-radius: 16px; background: var(--alerta-fundo); }
+.perdidas p { color: #ffe2b0; }
+.perdidas .lista > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-color: #5c4218; }
+.perdidas .editar { flex: 1; margin: 0; }
+.perdidas code { font: 500 15px var(--numero); overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .mesa { grid-template-columns: minmax(0, 1fr); }
+  .resultado { order: -1; }
+  .topo, main, footer { padding-inline: 16px; }
+  .area h1 { font-size: 32px; }
+  .melhor { padding-right: 140px; }
+  .melhor svg { right: 12px; width: 120px; height: 91px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jambo Exile</title>
+  <meta name="description" content="Cole o print da tela Runeshape Combinations e veja qual recompensa vale mais.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- A fruta da família Jambo, armada para o Exile. O mesmo desenho está em icone.svg. -->
+  <svg hidden>
+    <symbol id="jambo" viewBox="1 8 37 28">
+      <g transform="translate(4 6)">
+        <path d="M16 10.6V5.2" stroke="#9A5B33" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M16 9.6c4.9 0 8.2 3.7 8.2 8.9 0 5.4-3.6 9.5-8.2 9.5s-8.2-4.1-8.2-9.5c0-5.2 3.3-8.9 8.2-8.9Z" fill="#CE1F4D"/>
+        <path d="M20.48 10.87C22.81 12.37 24.2 15.12 24.2 18.5c0 5.4-3.6 9.5-8.2 9.5-1.84 0-3.52-.66-4.87-1.79.85.06 1.77.09 2.67.09 4.6 0 8.2-4.1 8.2-9.5 0-2.4-.5-4.4-1.52-5.93Z" style="fill:var(--sombra,#a3122e)"/>
+        <path d="M11.2 14.6c.9-1.6 2.2-2.4 3.6-2.6" stroke="#FFC2CC" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+        <path d="M16.8 5.4c1.5-2.1 4.2-2.6 5.8-2.1.1 2.1-1.6 4.3-3.8 4.7-1.4.3-2.3-.3-2.4-1.1-.1-.6.1-1.1.4-1.5Z" fill="#4FD98E"/>
+      </g>
+      <g transform="translate(10.2 28) rotate(-16) scale(1.08)">
+        <path d="M-1.9-3.5V-14.6L0-17.6V-3.5Z" fill="#FFF2EF"/>
+        <path d="M1.9-3.5V-14.6L0-17.6V-3.5Z" fill="#CDB8BE"/>
+        <path d="M0-3V2.6" stroke="#9A5B33" stroke-width="2"/>
+        <path d="M-3.8-3.4H3.8" stroke="#E8A94A" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cy="3.3" r="1.5" fill="#E8A94A"/>
+      </g>
+      <path d="M22.8 20.6c2.4 0 4.6-.6 6.2-1.9 1.6 1.3 3.8 1.9 6.2 1.9v5.2c0 4.2-2.6 7.1-6.2 8.8-3.6-1.7-6.2-4.6-6.2-8.8Z" fill="#4A1A28"/>
+      <path d="M29 18.7c1.6 1.3 3.8 1.9 6.2 1.9v5.2c0 4.2-2.6 7.1-6.2 8.8Z" fill="#33101B"/>
+      <path d="M22.8 20.6c2.4 0 4.6-.6 6.2-1.9 1.6 1.3 3.8 1.9 6.2 1.9v5.2c0 4.2-2.6 7.1-6.2 8.8-3.6-1.7-6.2-4.6-6.2-8.8Z" fill="none" stroke="#E8A94A" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <header class="topo">
+    <a class="marca" href="./" aria-label="Jambo Exile, início">
+      <svg aria-hidden="true"><use href="#jambo"/></svg>
+      <span>Jambo <b>Exile</b></span>
+    </a>
+    <p class="precos" id="precos"></p>
+  </header>
+
+  <main>
+    <div class="aviso" id="aviso" role="alert" hidden></div>
+
+    <section class="inicio" id="inicio">
+      <div class="area" id="area">
+        <div class="roda" id="roda" aria-hidden="true">
+          <svg class="fruta"><use href="#jambo"/></svg>
+        </div>
+        <h1>Qual recompensa vale mais?</h1>
+        <p>Cole aqui o print da tela <span lang="en">Runeshape Combinations</span>.</p>
+        <p class="teclas"><kbd>Ctrl</kbd> <span>+</span> <kbd>V</kbd></p>
+        <p class="outros">
+          <button type="button" class="botao" id="escolher">Escolher arquivo</button>
+          <button type="button" class="botao fraco" id="verExemplo">Ver um exemplo</button>
+        </p>
+        <input type="file" id="arquivo" accept="image/*" hidden>
+      </div>
+      <p class="nota">O print é lido aqui no seu computador e não é enviado para lugar nenhum.</p>
+    </section>
+
+    <section class="mesa" id="mesa" hidden>
+      <div class="lado">
+        <div class="cabeca">
+          <h2 id="tituloPrint">Seu print</h2>
+          <p class="trocar"><kbd>Ctrl</kbd> + <kbd>V</kbd> troca o print</p>
+        </div>
+        <div class="print" id="print"></div>
+        <p class="nota" id="notaPrint"></p>
+      </div>
+      <div class="resultado" id="resultado" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer>Projeto de fã, sem ligação com a Grinding Gear Games. Preços do <a href="https://poe.ninja">poe.ninja</a>.</footer>
+
+  <datalist id="nomes"></datalist>
+  <script src="app.js"></script>
+</body>
+</html>
