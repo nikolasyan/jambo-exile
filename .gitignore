@@ -1,0 +1,5 @@
+# Prints reais do jogo: ficam só neste computador
+prints/
+
+node_modules/
+dist/
