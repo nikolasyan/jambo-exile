@@ -59,3 +59,7 @@ Lista de nomes: [All Runeshape Combinations](https://pathofexile2.th.gl/guides/a
 - [ ] Item sem preço ou leitura duvidosa aparece marcado.
 - [ ] Os preços se atualizam sozinhos e o site mostra a hora.
 - [ ] O custo mensal é zero.
+
+## Licença
+
+Todos os direitos reservados. Você pode ler o código, mas não pode copiar, vender nem usar em outro projeto sem autorização do autor. Os detalhes estão em [LICENSE](LICENSE).
