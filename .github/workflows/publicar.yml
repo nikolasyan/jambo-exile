@@ -1,12 +1,14 @@
-# Busca os preços no poe.ninja e publica o site no GitHub Pages, uma vez por hora e a cada mudança no código.
-# Os preços novos vão direto para o site, sem criar um registro por hora no histórico do repositório.
+# Busca os preços no poe.ninja e publica o site no GitHub Pages, até 4 vezes por hora e a cada mudança no código.
+# O GitHub não garante o horário: pula e atrasa execuções agendadas quando está cheio (de 27 a 28/12/2026 rodou só 4 vezes em um dia).
+# Pedir 4 vezes por hora aumenta a chance de uma delas rodar.
+# Os preços novos vão direto para o site, sem criar um registro por vez no histórico do repositório.
 name: Preços e site
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 * * * *' # Minuto 17: na hora cheia o GitHub costuma atrasar.
+    - cron: '7,22,37,52 * * * *' # Longe da hora cheia, quando o GitHub mais atrasa.
   workflow_dispatch:
 
 permissions:

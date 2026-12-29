@@ -1,9 +1,9 @@
 'use strict';
 
 // Vem do precos.js, gerado por ferramentas/atualizar-precos.js.
-const PRECOS = window.PRECOS ?? null;
-const ITENS = PRECOS?.itens ?? {};
-const IMAGENS = PRECOS?.imagens ?? {};
+let PRECOS = window.PRECOS ?? null;
+let ITENS = PRECOS?.itens ?? {};
+let IMAGENS = PRECOS?.imagens ?? {};
 
 // Runas que vale mais passar adiante na expedição, da melhor para a pior. Para mudar a ordem, mexa só aqui.
 // É opinião de jogadores, não um dado do jogo. Ordem do guia da ConquestCapped para a 1.0 (12/12/2026):
@@ -447,6 +447,18 @@ function ligarMotor() {
   return motor;
 }
 
+/** Acha a lista e as runas fora da página, para ela não travar em print grande. Se não der, faz a conta aqui mesmo. */
+const VERSAO = new URL(document.currentScript.src).search; // O ?v= que a publicação põe, para não misturar versões.
+function analisarFora(pontos) {
+  return new Promise((certo, erro) => {
+    const w = new Worker(`analise.js${VERSAO}`);
+    const fim = (f, v) => { w.terminate(); f(v); };
+    w.onmessage = (ev) => fim(certo, ev.data);
+    w.onerror = (ev) => { ev.preventDefault(); fim(erro, new Error(ev.message || 'analise.js não abriu')); };
+    w.postMessage(pontos);
+  }).catch((e) => { console.warn('Análise dentro da página:', e); return LEITURA.analisar(pontos); });
+}
+
 /** Devolve as linhas do print, ou null se a lista não estiver nele. */
 async function lerPrint(img, aindaVale) {
   const tela = el('canvas');
@@ -458,7 +470,7 @@ async function lerPrint(img, aindaVale) {
   const pronto = ligarMotor();
   pronto.catch(() => {}); // O erro é tratado no await lá embaixo.
   await new Promise((r) => setTimeout(r, 30)); // Deixa o "lendo" aparecer antes da conta pesada.
-  const achado = LEITURA.analisar(pontos);
+  const achado = await analisarFora(pontos);
   if (!achado) return null;
   const w = await pronto;
   const linhas = [];
@@ -520,6 +532,36 @@ for (const b of document.querySelectorAll('.idioma button')) {
     try { localStorage.setItem('idioma', b.value); } catch { /* Não guardou: vale só até fechar a página. */ }
   });
 }
+
+/**
+ * Preço novo com a página aberta: confere quando a pessoa volta para a aba e a cada 10 minutos.
+ * Sem internet, ou se vier algo estranho, ficam os preços que já estavam, com a hora deles à vista.
+ */
+let conferido = Date.now();
+async function buscarPrecos() {
+  if (document.hidden || location.protocol === 'file:' || Date.now() - conferido < 60000) return;
+  conferido = Date.now();
+  try {
+    const r = await fetch('precos.js', { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`precos.js respondeu ${r.status}`);
+    const texto = await r.text();
+    const novos = JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1));
+    if (!novos.itens || !(novos.chaosPorDivine > 0)) throw new Error('precos.js veio incompleto');
+    if (PRECOS && !(new Date(novos.atualizado) > new Date(PRECOS.atualizado))) return;
+    PRECOS = novos;
+    ITENS = novos.itens;
+    IMAGENS = novos.imagens ?? {};
+  } catch (e) {
+    console.warn('Preços não conferidos agora:', e);
+    return;
+  } finally {
+    if (PRECOS) mostrarPrecos(); // A idade dos preços muda mesmo sem preço novo.
+  }
+  usarIdioma(idioma); // Refaz as contas da página inteira, sem perder o print nem o que está sendo digitado.
+}
+document.addEventListener('visibilitychange', buscarPrecos);
+setInterval(buscarPrecos, 10 * 60000);
+
 usarIdioma(idioma);
 mostrarPagina();
 $('nomes').append(...Object.keys(ITENS).map((n) => { const o = el('option'); o.value = n; return o; }));

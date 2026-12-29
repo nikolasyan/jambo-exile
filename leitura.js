@@ -1,9 +1,10 @@
 'use strict';
-// Leitura do print: acha as faixas de pergaminho, reconhece as runas e compara o texto com os nomes reais.
+// Leitura do print: acha a lista pela forma das runas, reconhece cada uma e compara o texto com os nomes reais.
 // Só contas sobre os pixels e as letras, sem mexer na página. Tudo roda no navegador de quem usa.
 // As medidas valem para uma faixa de 485 pixels de largura e são ajustadas ao tamanho de cada print.
 (function (raiz) {
-  const LARGURA = 485, ALTURA = 38, PASSO = 40.4, LADO = 28.3, GRADE = 20;
+  const ALTURA = 38, PASSO = 40.4, LADO = 28.3, GRADE = 20;
+  const PAPEL = 173; // Brilho do papel num print sem filtro nenhum.
 
   const brilho = (img) => {
     const { data, width, height } = img;
@@ -12,53 +13,6 @@
     return L;
   };
   const mediana = (v) => [...v].sort((a, b) => a - b)[v.length >> 1];
-
-  /** Trechos claros e largos, linha por linha, juntos em faixas alinhadas. */
-  function faixasCom(L, W, H, corte) {
-    const vao = Math.min(W * 0.05, 34 * Math.max(1, H / 1080));
-    const minimo = Math.max(180, W * 0.12);
-    const faixas = [];
-    let aberta = [];
-    for (let y = 0; y < H; y++) {
-      const trechos = [];
-      let ini = -1, ult = -1, n = 0;
-      const fecha = () => { if (ini >= 0 && ult - ini >= minimo && n > (ult - ini) * 0.45) trechos.push([ini, ult]); };
-      for (let x = 0, i = y * W; x < W; x++, i++) {
-        if (L[i] <= corte) continue;
-        if (ini < 0 || x - ult > vao) { fecha(); ini = x; n = 0; }
-        ult = x; n++;
-      }
-      fecha();
-      for (const [a, b] of trechos) {
-        let f = aberta.find((q) => Math.abs(q.b - b) < minimo * 0.12 && y - q.y1 <= 4);
-        if (!f) { f = { y0: y, as: [], bs: [], b }; aberta.push(f); faixas.push(f); }
-        f.y1 = y; f.as.push(a); f.bs.push(b); f.b = b;
-      }
-      aberta = aberta.filter((q) => y - q.y1 <= 4);
-    }
-    return faixas.filter((f) => f.y1 > f.y0).map((f) => ({ y0: f.y0, y1: f.y1, a: mediana(f.as), b: mediana(f.bs) }));
-  }
-
-  /** Conjuntos de faixas com a mesma borda direita e a altura certa para a largura: um palpite por corte de brilho. */
-  function acharFaixas(img) {
-    const L = brilho(img), { width: W, height: H } = img;
-    const palpites = [];
-    for (const corte of [145, 130, 115, 160]) {
-      const todas = faixasCom(L, W, H, corte);
-      let melhor = [];
-      for (const f of todas) {
-        const s = (f.b - f.a) / LARGURA, h = f.y1 - f.y0 + 1;
-        if (h < ALTURA * s * 0.8 || h > ALTURA * s * 1.15) continue;
-        const irmas = todas.filter((q) => Math.abs(q.b - f.b) < 10 * s && Math.abs(q.a - f.a) < 70 * s
-          && q.y1 - q.y0 + 1 >= ALTURA * s * 0.8 && q.y1 - q.y0 < ALTURA * s * 2.3);
-        if (irmas.length > melhor.length) melhor = irmas;
-      }
-      if (!melhor.length) continue;
-      const a = mediana(melhor.map((f) => f.a)), b = mediana(melhor.map((f) => f.b));
-      if (!palpites.some((p) => Math.abs(p.a - a) < 3 && Math.abs(p.b - b) < 3)) palpites.push({ faixas: melhor, a, b, s: (b - a) / LARGURA });
-    }
-    return palpites;
-  }
 
   /** Quanto cada ponto da runa foge da cor do fundo dela. Serve para traço preto, roxo, branco ou amarelo. */
   function quadro(img, cx, cy, s) {
@@ -131,14 +85,17 @@
     return { cx, cy, nome: um[0], nota: um[1], folga: um[1] - dois[1], notas };
   }
 
-  /** Borda dourada = passa adiante. Conta os pontos dourados em volta da runa, por fora da borda normal. */
-  function borda(img, cx, cy, s) {
+  /**
+   * Borda dourada = passa adiante. Conta os pontos dourados em volta da runa, por fora da borda normal.
+   * `luz` desconta o print mais claro ou mais escuro que o normal.
+   */
+  function borda(img, cx, cy, s, luz) {
     const { data, width: W, height: H } = img;
     let ouro = 0, azul = 0, n = 0;
     for (let k = -16; k <= 16; k++) for (const [dx, dy] of [[k, 18], [-18.5, k], [18.5, k], [k, 17], [-17.5, k], [17.5, k]]) {
       const x = Math.round(cx + dx * s), y = Math.round(cy + dy * s);
       if (x < 0 || y < 0 || x >= W || y >= H) continue;
-      const i = (y * W + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+      const i = (y * W + x) * 4, r = data[i] * luz, g = data[i + 1] * luz, b = data[i + 2] * luz;
       n++;
       if (r - b > 62 && g - b > 38) ouro++;
       if (b - r > 15) azul++;
@@ -155,14 +112,14 @@
     }).sort((x, y) => y.soma - x.soma);
   }
 
-  function runasDaFaixa(img, f, x0, passo, s) {
+  function runasDaFaixa(img, f, x0, passo, s, luz) {
     const casas = [];
     for (let k = 0; k < 10; k++) {
       const cx = x0 + k * passo, cy = f.y0 + 18 * s;
       if (cx > f.b) break;
       const r = reconhecer(img, cx, cy, s, 2);
       if (!k && (r.nota < 0.35 || r.folga < 0.08)) break; // Sem runa na primeira casa, a faixa é só texto.
-      casas.push({ ...r, ...borda(img, cx, cy, s) });
+      casas.push({ ...r, ...borda(img, cx, cy, s, luz) });
     }
     if (casas.length < 2) return { casas: [], combos: [], n: 0 };
     const combos = porRunas(casas);
@@ -252,26 +209,162 @@
     return maior;
   }
 
+  /** Tira de cada ponto a média da vizinhança. Sobra o traço fino das runas; mancha e borda do papel somem. */
+  function soTracos(g, w, h) {
+    const o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - 2), x1 = Math.min(w - 1, x + 2), y0 = Math.max(0, y - 2), y1 = Math.min(h - 1, y + 2);
+      let t = 0;
+      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) t += g[j * w + i];
+      o[y * w + x] = g[y * w + x] - t / ((x1 - x0 + 1) * (y1 - y0 + 1));
+    }
+    return o;
+  }
+
+  /** Os modelos das runas em 10 x 10, só para achar o lugar delas. Para dizer qual é cada uma, valem os de 20 x 20. */
+  const POUCOS = GRADE / 2;
+  let tracos;
+  function prepararTracos() {
+    return tracos ??= Object.values(raiz.ASSINATURAS).map((s) => {
+      const v = new Float32Array(POUCOS * POUCOS);
+      for (let i = 0; i < s.length; i++) v[(i / GRADE >> 1) * POUCOS + (i % GRADE >> 1)] += parseInt(s[i], 16);
+      return normal(soTracos(v, POUCOS, POUCOS));
+    });
+  }
+
+  /** Soma acumulada do brilho, para tirar a média de qualquer retângulo com quatro contas. */
+  function acumular(img) {
+    const L = brilho(img), { width: W, height: H } = img, A = new Float64Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) {
+      let linha = 0;
+      for (let x = 0; x < W; x++) { linha += L[y * W + x]; A[(y + 1) * (W + 1) + x + 1] = A[y * (W + 1) + x + 1] + linha; }
+    }
+    return A;
+  }
+
+  /** Brilho das partes claras do print: só 1 em cada 20 pedaços é mais claro. */
+  function claroDoPrint(A, W, H) {
+    const v = [], p = 8;
+    for (let y = 0; y + p <= H; y += p) for (let x = 0; x + p <= W; x += p) {
+      const i = y * (W + 1) + x, j = i + p * (W + 1);
+      v.push((A[j + p] - A[i + p] - A[j] + A[i]) / (p * p));
+    }
+    return v.sort((a, b) => a - b)[Math.floor(v.length * 0.95)] ?? 0;
+  }
+
+  /** Lugares deste tamanho em que duas runas aparecem lado a lado, do mais parecido para o menos. */
+  function lugares(A, W, H, s, desvio0, minimo) {
+    const c = LADO * s / POUCOS, fora = desvio0 * c, w = Math.floor((W - fora) / c), h = Math.floor((H - fora) / c), n = w - POUCOS + 1, m = h - POUCOS + 1;
+    if (n < 1 || m < 1) return [];
+    const xs = Array.from({ length: w + 1 }, (_, i) => Math.min(W, Math.round(fora + i * c))), ys = Array.from({ length: h + 1 }, (_, i) => Math.min(H, Math.round(fora + i * c)) * (W + 1));
+    const g = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      g[j * w + i] = (A[ys[j + 1] + xs[i + 1]] - A[ys[j] + xs[i + 1]] - A[ys[j + 1] + xs[i]] + A[ys[j] + xs[i]]) / ((xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]) / (W + 1));
+    }
+    const f = soTracos(g, w, h), M = prepararTracos(), N = POUCOS * POUCOS, q = new Float32Array(N), notas = new Float32Array(n * m);
+    for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) {
+      let media = 0, desvio = 0, claro = 0;
+      for (let j = 0, p = 0; j < POUCOS; j++) for (let i = 0, k = (y + j) * w + x; i < POUCOS; i++, p++, k++) { q[p] = f[k]; media += f[k]; claro += g[k]; }
+      media /= N;
+      for (let p = 0; p < N; p++) { q[p] -= media; desvio += q[p] * q[p]; }
+      if (claro < minimo * N || desvio < claro * claro / N * 0.002) continue; // Escuro ou liso demais para ser runa no papel.
+      let maior = 0;
+      for (const v of M) {
+        let t = 0;
+        for (let p = 0; p < N; p++) t += q[p] * v[p];
+        // Traço escuro ou claro: vale a forma, não o sinal.
+        if (t < 0) t = -t;
+        if (t > maior) maior = t;
+      }
+      notas[y * n + x] = maior / Math.sqrt(desvio);
+    }
+    const passo = PASSO * s / c, achados = [];
+    for (let y = 0; y < m; y++) for (let x = 0; x + passo < n; x++) {
+      const k = y * n + x, p = Math.floor(passo);
+      const nota = notas[k] + Math.max(notas[k + p], x + p + 1 < n ? notas[k + p + 1] : 0);
+      if (nota > 0.85) achados.push({ x, y, nota });
+    }
+    achados.sort((a, b) => b.nota - a.nota);
+    const certos = [];
+    for (const a of achados) {
+      if (certos.length === 12) break;
+      if (certos.every((o) => Math.abs(o.x - a.x) > 2 || Math.abs(o.y - a.y) > 2)) certos.push(a);
+    }
+    return certos.map((a) => ({ x: fora + (a.x + POUCOS / 2) * c, y: fora + (a.y + POUCOS / 2) * c }));
+  }
+
+  /** Confere um lugar com as runas inteiras e em cores. A soma cresce com cada runa que confirma a mesma combinação. */
+  function conferir(img, lugar, s) {
+    const M = prepararModelos(), indice = new Map(M.map((m, i) => [m.nome, i]));
+    let melhor = { soma: 0 };
+    // Acerta o lugar e o tamanho pelas duas runas achadas.
+    let certo = { nota: -1, x: lugar.x, y: lugar.y, s };
+    const tentar = (escalas, passos) => {
+      const { x: x0, y: y0, s: s0 } = certo;
+      for (const e of escalas) for (const dy of passos) for (const dx of passos) {
+        const x = x0 + dx * s, y = y0 + dy * s, um = parecida(img, x, y, s0 * e);
+        if (um < 0.3) continue;
+        const nota = um + parecida(img, x + PASSO * s0 * e, y, s0 * e);
+        if (nota > certo.nota) certo = { nota, x, y, s: s0 * e };
+      }
+    };
+    tentar([0.95, 1, 1.05], [-1.5, 0, 1.5]);
+    if (certo.nota < 0.7) return melhor; // Pouco parecido mesmo no melhor ponto: não gasta tempo afinando.
+    tentar([0.975, 1, 1.025], [-0.8, 0, 0.8]);
+    if (certo.nota < 0.8) return melhor;
+    // O par achado pode ser o meio da linha: tenta cada começo possível.
+    const casas = [];
+    for (let k = -9; k < 10; k++) {
+      const q = normal(quadro(img, certo.x + k * PASSO * certo.s, certo.y, certo.s));
+      casas.push(M.map((m) => nota(q, m.v)));
+    }
+    for (let ini = 0; ini < 10; ini++) for (const [, , runas] of raiz.COMBINACOES) {
+      let soma = 0;
+      for (let k = 0; k < runas.length; k++) soma += (casas[ini + k]?.[indice.get(runas[k])] ?? -1) - 0.3;
+      if (soma > melhor.soma) melhor = { soma, x0: certo.x + (ini - 9) * PASSO * certo.s, s: certo.s };
+    }
+    return melhor;
+  }
+
+  /**
+   * Tamanho e começo da lista no print, achados pela forma das runas. Não usa brilho nem a borda do papel,
+   * então print claro, escuro, cortado rente ou da tela inteira dá no mesmo.
+   */
+  function acharLista(img) {
+    const { width: W, height: H } = img, A = acumular(img);
+    // O papel está entre as partes mais claras do print, seja qual for o brilho dele.
+    const minimo = claroDoPrint(A, W, H) * 0.4;
+    // Print da tela toda: o tamanho acompanha a altura. Recorte: acompanha a largura, e pode ser qualquer um.
+    const inteira = W >= 1000 && H >= 700, palpite = inteira ? H / 1080 : W / 530;
+    const de = inteira ? palpite * 0.6 : 0.45, ate = Math.min(4.5, W / 100, H / 34); // Tamanho pequeno demora mais; grande sai barato.
+    let melhor = { soma: 0 };
+    // A busca aceita uns 6% de erro no tamanho. A segunda passada olha os tamanhos do meio, meia casinha para o lado.
+    for (const [inicio, desvio] of [[de, 0], [de * 1.04, 0.5]]) {
+      const tamanhos = [];
+      for (let s = inicio; s < ate; s *= 1.08) tamanhos.push(s);
+      tamanhos.sort((a, b) => Math.abs(Math.log(a / palpite)) - Math.abs(Math.log(b / palpite)));
+      let depois = 0;
+      for (const s of tamanhos) {
+        for (const l of lugares(A, W, H, s, desvio, minimo)) {
+          const r = conferir(img, l, s);
+          if (r.soma > melhor.soma) { melhor = r; depois = 0; }
+        }
+        // Tantas runas confirmando a mesma combinação não acontecem por acaso. Olha só os tamanhos vizinhos.
+        if (melhor.soma > 1.2 && ++depois > 2) return melhor;
+      }
+    }
+    return melhor.soma > 0.5 ? melhor : null;
+  }
+
   /** Tudo que dá para saber do print sem ler as letras. */
   function analisar(img) {
-    // A borda esquerda muda com a moldura da runa; acerta a posição comparando as duas primeiras runas.
-    let melhor = { nota: 0 };
-    for (const g of acharFaixas(img)) for (let ds = -0.02; ds <= 0.021; ds += 0.01) for (let dx = -6; dx <= 6; dx++) {
-      const s = g.s * (1 + ds), x0 = g.b - 468.3 * s + dx * s;
-      // A borda de cima também engana (coroa dourada, papel gasto), então cada faixa pode subir ou descer um pouco.
-      let nota = 0;
-      const provas = g.faixas.slice(0, 4);
-      for (const f of provas) {
-        nota += Math.max(...[-2.5, 0, 2.5].map((dy) => (parecida(img, x0, f.y0 + (18 + dy) * s, s) + parecida(img, x0 + PASSO * s, f.y0 + (18 + dy) * s, s)) / 2)) / provas.length;
-      }
-      if (nota > melhor.nota) melhor = { nota, s, x0 };
-    }
-    if (melhor.nota < 0.4) return null;
+    const melhor = acharLista(img);
+    if (!melhor) return null;
     const primeira = acharLinhas(img, melhor.x0, melhor.s, [-1.5, 0, 1.5]);
     if (!primeira.length) return null;
     const { s, x0 } = acertarMedida(img, primeira, melhor.x0, melhor.s);
     const b = x0 + 468.3 * s;
-    const ys = acharLinhas(img, x0, s, [0]).map((l) => l.y);
+    const ys = acharLinhas(img, x0, s, [-0.7, 0, 0.7]).map((l) => l.y);
     if (!ys.length) return null;
 
     // Brilho do papel numa altura, longe das runas e das letras mais compridas.
@@ -281,6 +374,7 @@
       for (let x = Math.round(x0 + 130 * s); x < b - 5 * s; x++) v.push(L[Math.round(y) * img.width + x] ?? 0);
       return y < 0 || y >= img.height ? 0 : mediana(v);
     };
+    const luz = PAPEL / Math.max(20, mediana(ys.map(papel)));
     // Outra faixa depois da última, ou antes da primeira. Inteira no print: a leitura falhou. Pela metade: a lista continua fora dele.
     const vizinha = (centro, daqui, lado) => {
       const corte = mediana([-9, 0, 9].map((dy) => papel(daqui + dy * s))) * 0.85;
@@ -292,7 +386,7 @@
     linhas.push(...vizinha(ys[0] - 46 * s, ys[0], -1));
     ys.forEach((cy, i) => {
       const f = { y0: cy - 18 * s, y1: cy + 19 * s, b };
-      const { casas, combos, n } = runasDaFaixa(img, f, x0, PASSO * s, s);
+      const { casas, combos, n } = runasDaFaixa(img, f, x0, PASSO * s, s, luz);
       const fim = x0 + (Math.max(n, 2) - 0.5) * PASSO * s + 3 * s;
       let texto = { x: fim, y: f.y0, w: b - fim + 6 * s, h: ALTURA * s };
       // Nome comprido fica embaixo das runas.
@@ -362,19 +456,27 @@
     return 1 - ant[b.length] / Math.max(a.length, b.length, 1);
   }
 
-  /** Separa quantidade e nome. "Skill Level 20: Skyfall" é a gema "Skyfall (Level 20)" da lista. */
+  /** Letras que o leitor de texto confunde com número: "Ix" é 1x, "Gx" é 6x, "Level 1O" é 10. */
+  const TROCAS = { i: 1, l: 1, '|': 1, '!': 1, o: 0, g: 6, s: 5, z: 2, a: 4, b: 8 };
+  const emNumero = (s) => +[...s.toLowerCase()].map((c) => TROCAS[c] ?? c).join('');
+
+  /** Separa quantidade e nome. `talvez` é a quantidade que veio com letra no lugar de número: um palpite. "Skill Level 20: Skyfall" é a gema "Skyfall (Level 20)" da lista. */
   function separar(lido) {
-    let nome = lido.replace(/\s+/g, ' ').trim(), qtd = null;
+    let nome = lido.replace(/\s+/g, ' ').trim(), qtd = null, talvez = null;
+    nome = nome.replace(/(level\s*)([\dilo|]{1,2})(?![a-z\d])/i, (_, l, n) => l + emNumero(n));
     const gema = nome.match(/skill\s*level\s*(\d+)\s*[:;.]?\s*(.+)$/i);
-    if (gema) return { qtd: null, nome: gema[1] === '20' ? `${gema[2]} (Level 20)` : gema[2], nivel: gema[1] };
-    const m = nome.match(/(?:^|[^\w(])(\d{1,2})\s*[xX×]\s*(?=[A-Za-z])/);
-    if (m) { qtd = +m[1]; nome = nome.slice(m.index + m[0].length); }
-    return { qtd, nome, nivel: nome.match(/level\s*(\d+)/i)?.[1] ?? null };
+    if (gema) return { qtd: null, talvez: null, nome: gema[1] === '20' ? `${gema[2]} (Level 20)` : gema[2], nivel: gema[1] };
+    const m = nome.match(/(?:^|[^\w(])(\d{1,2})\s*[xX×]\s*(?=[A-Za-z€])/);
+    if (m) { qtd = +m[1]; nome = nome.slice(m.index + m[0].length); } else {
+      const q = nome.match(/^([\dilogszab|!]{1,2})\s?[xX×]\s+(?=[A-Za-z])/i);
+      if (q) { talvez = emNumero(q[1]) || null; nome = nome.slice(q[0].length); }
+    }
+    return { qtd, talvez, nome, nivel: nome.match(/level\s*(\d+)/i)?.[1] ?? null };
   }
 
   /** Junta o texto e as runas numa resposta só. Se um desmente o outro, a resposta sai com dúvida. */
   function decidir(linha, lido) {
-    const { qtd, nome, nivel } = separar(lido);
+    const { qtd, talvez, nome, nivel } = separar(lido);
     const alvo = limpo(nome);
     const medidas = new Map();
     const texto = (n) => { if (!medidas.has(n)) medidas.set(n, parecido(alvo, limpo(n.replace(/^5x /, '')))); return medidas.get(n); };
@@ -382,14 +484,15 @@
       const nv = c.nome.match(/Level (\d+)/)?.[1] ?? null;
       const certo = texto(c.nome) - (nivel && nv && nv !== nivel ? 0.3 : 0);
       const runas = linha.combos.length ? c.media : 0;
-      return { ...c, texto: certo, total: certo + runas * 0.8 + (qtd === c.qtd ? 0.08 : 0) };
+      return { ...c, texto: certo, total: certo + runas * 0.8 + (qtd === c.qtd ? 0.08 : talvez === c.qtd ? 0.04 : 0) };
     }).sort((x, y) => y.total - x.total);
     const um = lista[0];
     const outro = lista.find((c) => c.nome !== um.nome);
     const saida = { lido, texto: um.texto, runas: um.media, folga: um.total - outro.total, segunda: outro.nome };
-    if (um.texto < 0.55 && !(um.media > 0.5 && um.texto > 0.3)) return { ...saida, nome: null, qtd: qtd ?? 1, passam: [] };
+    if (um.texto < 0.55 && !(um.media > 0.5 && um.texto > 0.3)) return { ...saida, nome: null, qtd: qtd ?? talvez ?? 1, passam: [] };
     // "5x Random Currency" já é o nome inteiro da recompensa.
-    const quantas = /^\dx /.test(um.nome) ? 1 : qtd ?? um.qtd;
+    // Quantidade lida com letra no lugar do número não vale sozinha: as runas dizem qual é.
+    const quantas = /^\dx /.test(um.nome) ? 1 : qtd ?? (um.media > 0.4 ? um.qtd : talvez ?? um.qtd);
     const quantidadeCerta = /^\dx /.test(um.nome) || qtd === um.qtd || (qtd == null && um.media > 0.4);
     const runasFecham = um.media > 0.38;
     const duvida = um.texto < 0.8 || !quantidadeCerta || (!runasFecham && um.texto < 0.93) || saida.folga < 0.08;
@@ -401,5 +504,5 @@
     return { ...saida, nome: um.nome, qtd: quantas, duvida, passam };
   }
 
-  raiz.LEITURA = { esquecer: () => { modelos = null; }, analisar, acharFaixas, recortarTexto, quadro, normal, separar, parecido, decidir };
+  raiz.LEITURA = { esquecer: () => { modelos = tracos = null; }, analisar, acharLista, recortarTexto, quadro, normal, separar, parecido, decidir };
 })(globalThis);
