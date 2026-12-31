@@ -1,6 +1,6 @@
-# Busca os preços no poe.ninja e publica o site no GitHub Pages, até 4 vezes por hora e a cada mudança no código.
-# O GitHub não garante o horário: pula e atrasa execuções agendadas quando está cheio (de 27 a 28/12/2026 rodou só 4 vezes em um dia).
-# Pedir 4 vezes por hora aumenta a chance de uma delas rodar.
+# Busca os preços no poe.ninja e publica o site no GitHub Pages, de hora em hora e a cada mudança no código.
+# Cada rodada marca a próxima (trabalho "proxima"), porque o agendador do GitHub atrasa e pula horários:
+# de 27 a 30/12/2026 ele rodou, em média, a cada 7,4 horas. O agendador fica só de reserva, para recomeçar o ciclo se ele parar.
 # Os preços novos vão direto para o site, sem criar um registro por vez no histórico do repositório.
 name: Preços e site
 
@@ -16,13 +16,13 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: publicar
-  cancel-in-progress: false
-
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    # Aqui, e não no arquivo todo: a espera de 1 hora não pode segurar a publicação de uma mudança no código.
+    concurrency:
+      group: publicar
+      cancel-in-progress: false
     timeout-minutes: 15
     environment:
       name: github-pages
@@ -61,3 +61,30 @@ jobs:
 
       - id: pages
         uses: actions/deploy-pages@v5
+
+  # Espera 1 hora e dispara a próxima rodada, mesmo que esta tenha falhado.
+  # A espera é o "wait timer" do ambiente "espera" (Settings > Environments) e não ocupa nenhuma máquina.
+  proxima:
+    needs: publicar
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: espera
+      deployment: false
+    permissions:
+      actions: write
+    steps:
+      - name: Disparar a próxima atualização
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Se começou outra rodada durante a espera (mudança no código ou agendador), é ela que continua o ciclo.
+          # Sem isto, cada uma abriria um ciclo a mais.
+          ultima=$(gh run list --workflow publicar.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ "$ultima" != "$GITHUB_RUN_ID" ]; then
+            echo "A rodada $ultima é mais nova e continua o ciclo."
+            exit 0
+          fi
+          gh workflow run publicar.yml --ref main
