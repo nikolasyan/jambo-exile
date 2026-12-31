@@ -39,10 +39,6 @@ async function principal() {
     if (d.core.primary !== 'divine') throw new Error(`${tipo}: esperava preços em Divine, vieram em ${d.core.primary}`);
     if (tipo === 'Currency') chaosPorDivine = d.core.rates.chaos;
     const nomes = new Map(d.items.map((i) => [i.id, i.name]));
-    for (const i of d.items) {
-      // Só o endereço: a imagem é da GGG e continua hospedada no poe.ninja, não é copiada para cá.
-      if (i.image?.startsWith('https://assets.poe.ninja/')) figuras.set(i.name.toLowerCase(), i.image);
-    }
     for (const l of d.lines) {
       if (l.primaryValue > 0) achados.set(nomes.get(l.id).toLowerCase(), l.primaryValue);
     }
@@ -56,6 +52,7 @@ async function principal() {
       // Runemastered é a versão melhorada depois; o chefe solta a normal.
       if (l.corrupted || l.baseType?.startsWith('Runemastered') || !(l.primaryValue > 0)) continue;
       unicos.set(l.name.toLowerCase(), l.primaryValue);
+      // Só o endereço, no servidor da GGG. As imagens dos outros itens estão no imagens.js.
       if (l.icon?.startsWith('https://web.poecdn.com/')) figuras.set(l.name.toLowerCase(), l.icon);
     }
   }

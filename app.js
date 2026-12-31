@@ -3,7 +3,9 @@
 // Vem do precos.js, gerado por ferramentas/atualizar-precos.js.
 let PRECOS = window.PRECOS ?? null;
 let ITENS = PRECOS?.itens ?? {};
-let IMAGENS = PRECOS?.imagens ?? {};
+const ARTE = 'https://cdn.poe2db.tw/image/Art/';
+const ARTES = Object.fromEntries(Object.entries(window.ARTES).map(([nome, caminho]) => [nome, `${ARTE}2DItems/${caminho}.webp`]));
+let IMAGENS = { ...PRECOS?.imagens, ...ARTES };
 
 // Runas que vale mais passar adiante na expedição, da melhor para a pior. Para mudar a ordem, mexa só aqui.
 // É opinião de jogadores, não um dado do jogo. Ordem do guia da ConquestCapped para a 1.0 (12/12/2026):
@@ -76,16 +78,29 @@ function fruta() {
   return svg;
 }
 
+/** Imagem de outro site. Falha de um instante não some com ela: tenta de novo depois de 2 e de 8 segundos. */
+function imagemDeFora(endereco, classe) {
+  const img = el('img', classe);
+  img.alt = ''; // O nome já está escrito ao lado.
+  img.referrerPolicy = 'no-referrer';
+  img.loading = 'lazy'; // Só baixa o que aparece na tela.
+  const esperas = [2000, 8000];
+  img.onerror = () => {
+    img.style.visibility = 'hidden'; // Sem o desenho de imagem quebrada.
+    const espera = esperas.shift();
+    if (!espera) { img.remove(); return; }
+    setTimeout(() => { img.src = `${endereco}#${esperas.length}`; }, espera);
+  };
+  img.onload = () => { img.style.visibility = ''; };
+  img.src = endereco;
+  return img;
+}
+
 /** Imagem do item. Sem imagem, ou se ela não abrir, fica o quadrinho vazio e o nome continua alinhado. */
 function figura(nome) {
   const quadro = el('span', 'figura');
   if (!IMAGENS[nome]) return quadro;
-  const img = el('img');
-  img.alt = ''; // O nome já está escrito ao lado.
-  img.referrerPolicy = 'no-referrer';
-  img.onerror = () => img.remove();
-  img.src = IMAGENS[nome];
-  quadro.append(img);
+  quadro.append(imagemDeFora(IMAGENS[nome]));
   return quadro;
 }
 
@@ -193,13 +208,9 @@ function linhaDaLista(l, lugar) {
 
 /** Arte original da runa, aberta direto do poe2db. Sem internet, o quadro fica só com o texto. */
 function figuraRuna(runa) {
-  const img = el('img', 'runa-figura');
-  img.alt = '';
-  img.width = img.height = 88;
-  img.referrerPolicy = 'no-referrer';
-  img.onerror = () => img.remove();
   const nome = runa.replace(' Rune', '');
-  img.src = `https://cdn.poe2db.tw/image/Art/2DArt/UIImages/InGame/Expedition/Remnant/Remnant${nome === 'Opulent' ? '' : 'Rare'}Rune${nome}.webp`;
+  const img = imagemDeFora(`${ARTE}2DArt/UIImages/InGame/Expedition/Remnant/Remnant${nome === 'Opulent' ? '' : 'Rare'}Rune${nome}.webp`, 'runa-figura');
+  img.width = img.height = 88;
   return img;
 }
 
@@ -550,7 +561,7 @@ async function buscarPrecos() {
     if (PRECOS && !(new Date(novos.atualizado) > new Date(PRECOS.atualizado))) return;
     PRECOS = novos;
     ITENS = novos.itens;
-    IMAGENS = novos.imagens ?? {};
+    IMAGENS = { ...novos.imagens, ...ARTES };
   } catch (e) {
     console.warn('Preços não conferidos agora:', e);
     return;
