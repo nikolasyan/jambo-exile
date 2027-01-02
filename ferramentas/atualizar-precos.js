@@ -16,6 +16,7 @@ const TIPOS_UNICOS = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'Un
 const RECOMPENSAS = require('./recompensas.json');
 globalThis.window = {};
 require('../chefes.js');
+require('../imagens.js');
 const DROPS = [...new Set(window.CHEFES.flatMap((c) => [...c.drops, ...(c.alvo ? [c.alvo] : [])]))];
 const DESTINO = path.join(__dirname, '..', 'precos.js');
 
@@ -68,10 +69,13 @@ async function principal() {
   for (const nome of DROPS) drops[nome] = achados.get(nome.toLowerCase()) ?? unicos.get(nome.toLowerCase()) ?? null;
   const imagens = {};
   for (const nome of [...RECOMPENSAS, ...DROPS]) if (figuras.has(nome.toLowerCase())) imagens[nome] = figuras.get(nome.toLowerCase());
+  // Uma aba aberta há dias usa só as imagens que vêm com os preços: a lista aqui tem de ser a completa.
+  Object.assign(imagens, window.ARTES);
   const comPreco = Object.values(itens).filter((p) => p != null).length;
   if (comPreco < 100) throw new Error(`só ${comPreco} recompensas com preço, parece resposta incompleta`);
 
-  const dados = { liga, atualizado: new Date().toISOString(), chaosPorDivine, itens, drops, imagens };
+  // A versão do código muda a cada publicação de mudança; é por ela que a aba aberta sabe que precisa recarregar.
+  const dados = { versao: process.env.GITHUB_SHA ?? null, liga, atualizado: new Date().toISOString(), chaosPorDivine, itens, drops, imagens };
   fs.writeFileSync(DESTINO, `// Gerado por ferramentas/atualizar-precos.js. Não editar à mão.\nwindow.PRECOS = ${JSON.stringify(dados, null, 1)};\n`);
   console.log(`${liga}: ${comPreco} de ${Object.keys(itens).length} recompensas com preço, ${Object.keys(imagens).length} imagens.`);
   const semPreco = DROPS.filter((n) => drops[n] == null);

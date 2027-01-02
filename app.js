@@ -4,8 +4,7 @@
 let PRECOS = window.PRECOS ?? null;
 let ITENS = PRECOS?.itens ?? {};
 const ARTE = 'https://cdn.poe2db.tw/image/Art/';
-const ARTES = Object.fromEntries(Object.entries(window.ARTES).map(([nome, caminho]) => [nome, `${ARTE}2DItems/${caminho}.webp`]));
-let IMAGENS = { ...PRECOS?.imagens, ...ARTES };
+let IMAGENS = { ...PRECOS?.imagens, ...window.ARTES };
 
 // Runas que vale mais passar adiante na expedição, da melhor para a pior. Para mudar a ordem, mexa só aqui.
 // É opinião de jogadores, não um dado do jogo. Ordem do guia da ConquestCapped para a 1.0 (12/12/2026):
@@ -549,6 +548,17 @@ for (const b of document.querySelectorAll('.idioma button')) {
  * Sem internet, ou se vier algo estranho, ficam os preços que já estavam, com a hora deles à vista.
  */
 let conferido = Date.now();
+const versaoDoSite = PRECOS?.versao;
+/** Saiu versão nova do site: recarrega a aba antiga, uma vez só e nunca com um print na tela. */
+function renovar(versao) {
+  if (!versao || !$('mesa').hidden) return false;
+  try {
+    if (sessionStorage.getItem('renovada') === versao) return false;
+    sessionStorage.setItem('renovada', versao);
+  } catch { return false; } // Sem onde anotar, poderia recarregar sem parar.
+  location.reload();
+  return true;
+}
 async function buscarPrecos() {
   if (document.hidden || location.protocol === 'file:' || Date.now() - conferido < 60000) return;
   conferido = Date.now();
@@ -561,7 +571,8 @@ async function buscarPrecos() {
     if (PRECOS && !(new Date(novos.atualizado) > new Date(PRECOS.atualizado))) return;
     PRECOS = novos;
     ITENS = novos.itens;
-    IMAGENS = { ...novos.imagens, ...ARTES };
+    IMAGENS = { ...novos.imagens, ...window.ARTES };
+    if (novos.versao !== versaoDoSite && renovar(novos.versao)) return;
   } catch (e) {
     console.warn('Preços não conferidos agora:', e);
     return;

@@ -229,3 +229,4 @@ window.ARTES = {
   "Warding Rune of Symbiosis": 'Currency/Expedition2/RunicWard8',
   "Warding Starlit Ore": 'Crafting/Verisium/VerisiumOre_Starlit_2x4_Weapon',
 };
+for (const nome in window.ARTES) window.ARTES[nome] = `https://cdn.poe2db.tw/image/Art/2DItems/${window.ARTES[nome]}.webp`;
